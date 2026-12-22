@@ -21,10 +21,7 @@ import './style.css';
 
 let activeLaw = localStorage.getItem('law-study-law') || DEFAULT_LAW;
 let articles = [];
-let currentHighlights = [];
 let lawMeta = null;
-let selectionColor = 'yellow';
-let user = null;
 const $ = s => document.querySelector(s);
 const toast = message => {
   const el = $('#toast'); el.textContent = message; el.classList.add('show');
@@ -54,7 +51,7 @@ async function loadLaw(key, force = false) {
     $('#law-meta').textContent = `시행일 ${formatDate(meta.effective)} · 공포일 ${formatDate(meta.promulgation)}`;
     $('#official-link').href = meta.link || `https://www.law.go.kr/법령/${encodeURIComponent(config.name)}`;
     $('#updated-at').textContent = `마지막 확인 ${new Date().toLocaleString('ko-KR')}`;
-    renderLaw(articles, readArticle);
+    renderLaw(articles, readArticle, activeLaw);
     renderToc(articles, jumpToArticle);
     await refreshHighlights();
   } catch (error) {
@@ -70,13 +67,13 @@ function formatDate(v) {
 }
 function escapeText(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 async function refreshHighlights() {
-  const local = localHighlights(activeLaw);
-  try {
-    const cloud = await loadHighlights(activeLaw);
-    currentHighlights = mergeHighlights(local, cloud || []);
-  } catch (e) { currentHighlights = local; console.warn(e); }
-  paintText($('#law-content'), currentHighlights, activeLaw);
-  $('#highlight-count').textContent = `형광펜 ${currentHighlights.length}개`;
+  const rows = localHighlights(activeLaw);
+  paintText($('#law-content'), rows, activeLaw);
+
+  const count = $('#highlight-count');
+  if (count) {
+    count.textContent = `형광펜 ${rows.length}개`;
+  }
 }
 function jumpToArticle(id) {
   const target = $(`#article-${CSS.escape(id)}`);
@@ -120,14 +117,8 @@ function applyHighlight() {
   $('#highlight-count').textContent = `형광펜 ${currentHighlights.length}개`;
 }
 function initSelectionTools() {
-  document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => {
-    selectionColor = b.dataset.color;
-    document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === b));
-    applyHighlight();
-  }));
-  $('#clear-selection').addEventListener('click', () => window.getSelection()?.removeAllRanges());
-  $('#font-size-up').addEventListener('click', () => changeFontSize(1));
-  $('#font-size-down').addEventListener('click', () => changeFontSize(-1));
+  $('#font-size-up')?.addEventListener('click', () => changeFontSize(1));
+  $('#font-size-down')?.addEventListener('click', () => changeFontSize(-1));
 }
 function changeFontSize(delta) {
   const current = Number(localStorage.getItem('law-study-font-size') || 17);
@@ -148,34 +139,13 @@ function initSettings() {
   $('#toc-filter').addEventListener('input', () => renderToc(articles, jumpToArticle));
   $('#refresh-law').addEventListener('click', () => loadLaw(activeLaw, true));
 }
-function initAuth() {
-  $('#login-btn').addEventListener('click', () => $('#auth-dialog').showModal());
-  $('#email-login-btn').addEventListener('click', async () => {
-    try {
-      const { error } = await signIn($('#email-input').value, $('#password-input').value);
-      if (error) throw error;
-      user = await getUser(); $('#auth-dialog').close(); setSyncStatus(); await refreshHighlights(); toast('로그인되었습니다.');
-    } catch (e) { $('#auth-message').textContent = e.message; }
-  });
-  $('#signup-btn').addEventListener('click', async () => {
-    try {
-      const { error } = await signUp($('#email-input').value, $('#password-input').value);
-      if (error) throw error;
-      $('#auth-message').textContent = '가입 요청을 보냈습니다. 이메일 인증을 확인해 주세요.';
-    } catch (e) { $('#auth-message').textContent = e.message; }
-  });
-  $('#logout-btn').addEventListener('click', async () => {
-    await signOut(); user = null; setSyncStatus(); $('#settings-dialog').close(); await refreshHighlights(); toast('로그아웃되었습니다.');
-  });
-}
+
 async function boot() {
-  initSelectionTools(); initSettings(); initAuth();
+  initSelectionTools(); initSettings(); 
   initAudio(currentReadableText);
   changeFontSize(0);
-  user = await getUser(); setSyncStatus();
-  if (supabase) supabase.auth.onAuthStateChange(async (_event, session) => {
-    user = session?.user || null; setSyncStatus(); await refreshHighlights();
-  });
+  
+
   // 앱을 열 때마다 현행 법령을 다시 조회합니다.
   await loadLaw(activeLaw, true);
   if ($('#auto-refresh').checked) {
