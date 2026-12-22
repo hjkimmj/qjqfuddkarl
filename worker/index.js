@@ -30,7 +30,10 @@ export default {
 }).toString();
     } else return json({ error: 'Not found' }, 404);
     try {
-      const upstream = await fetch(targetUrl.toString(), { headers: { 'Accept': 'application/json' } });
+      const upstream = await fetch(targetUrl.toString(), {
+  headers: { 'Accept': 'application/json' },
+  signal: AbortSignal.timeout(15000)
+});
       const body = await upstream.text();
       return new Response(body, {
         status: upstream.status,
