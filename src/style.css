@@ -5,3 +5,69 @@
 @media(max-width:760px){.topbar{height:auto;min-height:60px;flex-wrap:wrap;gap:0;padding:12px 18px}.brand{flex:1}.top-actions{gap:7px}.sync-status{display:none}.law-tabs{order:3;flex-basis:100%;height:40px;overflow-x:auto;gap:22px;margin-top:8px}.law-tab{font-size:12px}.workspace{display:flex;flex-direction:column;padding:28px 18px;gap:30px}.page-heading{align-items:flex-start;flex-direction:column;gap:16px}.page-heading h1{font-size:26px}.heading-tools{width:100%}.audio-panel{padding:14px}.audio-controls{width:100%;gap:7px}.audio-controls input{flex:1}.toolbar-hint{display:none}.reader-toolbar{padding:8px 0}.article-block{padding:22px 7px}.article-text{line-height:1.95}.toc-panel{position:static;height:360px;min-height:0;border-left:0;border-top:1px solid var(--line);padding:20px 0 0}.toc-panel.collapsed{width:auto;min-width:0;height:54px}.toc-panel.collapsed .toc-header h2{display:block}.reader-footer{padding:18px 4px;gap:12px;flex-wrap:wrap}.audio-controls select{max-width:115px}}
 
 .toc-chapter{font-size:11px;font-weight:800;color:#8c7957;padding:14px 8px 5px;letter-spacing:-.01em}
+
+
+/* 형광펜 도구 */
+.highlight-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 18px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+}
+
+.highlight-toolbar span {
+  font-size: 13px;
+  color: #666;
+  margin-right: 6px;
+}
+
+.highlight-toolbar button {
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 7px;
+  padding: 7px 11px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.highlight-toolbar button:hover {
+  background: #f3f3f3;
+}
+
+.article-text {
+  white-space: pre-wrap;
+  line-height: 2;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.article-text mark {
+  border-radius: 2px;
+  padding: 1px 0;
+  color: inherit;
+}
+
+.article-text mark.hl-yellow {
+  background: #fff09a;
+}
+
+.article-text mark.hl-green {
+  background: #c9efc8;
+}
+
+.article-text mark.hl-pink {
+  background: #ffd4e3;
+}
+
+.article-text mark.hl-blue {
+  background: #cce6ff;
+}
+
