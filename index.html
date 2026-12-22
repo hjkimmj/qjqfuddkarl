@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f6f2" />
+  <meta name="description" content="법령을 읽고, 듣고, 표시하는 개인 법령 학습 공간" />
+  <title>LAW STUDY — 법령 학습</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/moonspam/NanumSquare@2.0/nanumsquare.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="LAW STUDY 홈"><span class="brand-mark">L</span><span>LAW <b>STUDY</b></span></a>
+      <nav id="law-tabs" class="law-tabs" aria-label="법령 선택"></nav>
+      <div class="top-actions">
+        <span id="sync-status" class="sync-status">로컬 모드</span>
+        <button id="settings-btn" class="icon-button" title="설정" aria-label="설정">⚙</button>
+        <button id="login-btn" class="login-button">로그인</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="reader-column">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">YOUR PERSONAL LAW LIBRARY</div>
+            <h1 id="law-title">민사소송법</h1>
+            <p id="law-meta" class="muted">법령 원문을 불러오는 중입니다.</p>
+          </div>
+          <div class="heading-tools">
+            <button id="refresh-law" class="quiet-button">↻ 최신 법령 확인</button>
+            <a id="official-link" class="quiet-button" target="_blank" rel="noopener">국가법령정보센터 ↗</a>
+          </div>
+        </div>
+
+        <section class="audio-panel" aria-label="음성 읽기">
+          <div class="audio-main">
+            <button id="play-btn" class="play-button" aria-label="읽기 시작">▶</button>
+            <div class="audio-copy">
+              <strong id="audio-state">음성으로 읽기</strong>
+              <span id="audio-detail">원하는 조문부터 읽을 수 있습니다.</span>
+            </div>
+          </div>
+          <div class="audio-controls">
+            <label for="voice-select">음성</label>
+            <select id="voice-select" aria-label="음성 선택"><option value="">기본 한국어 음성</option></select>
+            <label for="rate-range">속도 <b id="rate-value">1.0×</b></label>
+            <input id="rate-range" type="range" min="0.65" max="1.6" step="0.05" value="1" />
+            <button id="stop-btn" class="quiet-button">정지</button>
+          </div>
+        </section>
+
+        <div class="reader-toolbar">
+          <div class="toolbar-left">
+            <span class="toolbar-label">표시 색상</span>
+            <button class="swatch active" data-color="yellow" title="노랑"></button>
+            <button class="swatch pink" data-color="pink" title="분홍"></button>
+            <button class="swatch blue" data-color="blue" title="파랑"></button>
+            <button class="swatch green" data-color="green" title="초록"></button>
+            <span class="toolbar-hint">문장을 드래그한 후 색상을 선택하세요</span>
+          </div>
+          <div class="toolbar-right">
+            <button id="clear-selection" class="quiet-button">선택 해제</button>
+            <button id="font-size-down" class="quiet-button" aria-label="글자 작게">가−</button>
+            <button id="font-size-up" class="quiet-button" aria-label="글자 크게">가+</button>
+          </div>
+        </div>
+
+        <article id="law-content" class="law-content" aria-live="polite">
+          <div class="loading-state"><div class="loader"></div><p>법령 정보를 준비하고 있습니다.</p></div>
+        </article>
+        <footer class="reader-footer">
+          <span>법령 원문 출처: 국가법령정보센터</span>
+          <span id="updated-at">업데이트 정보 확인 중</span>
+        </footer>
+      </section>
+
+      <aside class="toc-panel">
+        <div class="toc-header">
+          <div><span class="eyebrow">CONTENTS</span><h2>목차</h2></div>
+          <button id="toc-collapse" class="icon-button" aria-label="목차 접기">−</button>
+        </div>
+        <div class="toc-search"><span>⌕</span><input id="toc-filter" type="search" placeholder="장·조 검색" /></div>
+        <div id="toc-list" class="toc-list"><p class="muted small">목차를 불러오는 중입니다.</p></div>
+        <div class="toc-bottom"><span class="dot"></span><span id="highlight-count">형광펜 0개</span></div>
+      </aside>
+    </main>
+
+    <dialog id="settings-dialog" class="modal">
+      <form method="dialog" class="modal-head"><div><span class="eyebrow">PREFERENCES</span><h2>환경 설정</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
+      <div class="setting-row"><div><strong>글꼴 굵기</strong><p>나눔스퀘어 Light / 기본 / Bold / ExtraBold</p></div><select id="font-weight"><option value="300">Light</option><option value="400" selected>기본</option><option value="700">Bold</option><option value="800">ExtraBold</option></select></div>
+      <div class="setting-row"><div><strong>법령 자동 갱신</strong><p>사이트 접속 시 최신 시행 법령을 확인합니다.</p></div><label class="switch"><input id="auto-refresh" type="checkbox" checked><span></span></label></div>
+      <div class="setting-row"><div><strong>형광펜 표시</strong><p>로그인하면 기기 간 동기화됩니다.</p></div><span class="setting-note">계정 동기화</span></div>
+      <div class="modal-actions"><button id="logout-btn" class="quiet-button" type="button">로그아웃</button><button class="primary-button">완료</button></div>
+    </dialog>
+
+    <dialog id="auth-dialog" class="modal auth-modal">
+      <form method="dialog" class="modal-head"><div><span class="eyebrow">CLOUD SYNC</span><h2>학습 기록 동기화</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
+      <p class="muted">로그인하면 형광펜 표시를 다른 기기에서도 이어서 볼 수 있습니다.</p>
+      <label class="field-label" for="email-input">이메일</label><input id="email-input" class="text-input" type="email" placeholder="name@example.com" />
+      <label class="field-label" for="password-input">비밀번호</label><input id="password-input" class="text-input" type="password" placeholder="비밀번호" />
+      <div class="auth-actions"><button id="signup-btn" class="quiet-button" type="button">회원가입</button><button id="email-login-btn" class="primary-button" type="button">로그인</button></div>
+      <p id="auth-message" class="small muted"></p>
+    </dialog>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
