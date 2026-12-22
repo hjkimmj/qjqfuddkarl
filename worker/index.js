@@ -1,3 +1,4 @@
+```javascript
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -26,7 +27,6 @@ export default {
       return json({ error: "Not found" }, 404);
     }
 
-    // 인증값 확인
     const oc = env.LAW_OC;
 
     if (!oc || !oc.trim()) {
@@ -35,28 +35,21 @@ export default {
       }, 500);
     }
 
-    // 검색어 확인
-    const query = url.searchParams.get("query");
-
-    if (!query || !query.trim()) {
-      return json({
-        error: "query is required"
-      }, 400);
-    }
-
-    // 공식 API 요청 주소
+    // 공식 예시와 동일한 필수 파라미터만 먼저 전송
     const target = new URL(
-      "http://www.law.go.kr/DRF/lawSearch.do"
+      "https://www.law.go.kr/DRF/lawSearch.do"
     );
 
     target.searchParams.set("OC", oc.trim());
     target.searchParams.set("target", "law");
-    target.searchParams.set("type", "JSON");
-    target.searchParams.set("query", query.trim());
-    target.searchParams.set("search", "1");
-    target.searchParams.set("display", "20");
-    target.searchParams.set("page", "1");
-    target.searchParams.set("sort", "efdes");
+    target.searchParams.set("type", "json");
+
+    // 검색어가 전달된 경우에만 추가
+    const query = url.searchParams.get("query");
+
+    if (query && query.trim()) {
+      target.searchParams.set("query", query.trim());
+    }
 
     try {
       const response = await fetch(target.toString(), {
@@ -68,24 +61,6 @@ export default {
       });
 
       const body = await response.text();
-
-      // API 오류 진단
-      if (body.includes("필수입력요소 검증에 실패")) {
-        return json({
-          error: "Law API parameter validation failed",
-          diagnostic: {
-            endpoint: target.origin + target.pathname,
-            OC_exists: true,
-            OC_length: oc.trim().length,
-            target: target.searchParams.get("target"),
-            type: target.searchParams.get("type"),
-            query: target.searchParams.get("query"),
-            search: target.searchParams.get("search"),
-            httpStatus: response.status
-          },
-          upstreamResponse: body
-        }, 502);
-      }
 
       return new Response(body, {
         status: response.status,
@@ -116,3 +91,4 @@ function json(data, status = 200) {
     }
   });
 }
+```
