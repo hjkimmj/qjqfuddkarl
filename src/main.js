@@ -1,13 +1,23 @@
+
 import { LAWS, DEFAULT_LAW } from './config/laws.js';
-import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.js';
-import { supabase, getUser, signIn, signUp, signOut, loadHighlights, saveHighlight } from './services/supabase.js';
-import { localHighlights, storeLocalHighlight, paintText, mergeHighlights } from './services/highlight.js';
+import {
+  searchLaw,
+  fetchLawDetail,
+  normalizeArticles
+} from './services/lawApi.js';
+
+import {
+  localHighlights,
+  paintText
+} from './services/highlight.js';
+
 import { renderHeader } from './components/Header.js';
 import { renderLaw } from './components/LawReader.js';
 import { renderToc } from './components/TableOfContents.js';
 import { initAudio } from './components/AudioPlayer.js';
 import { plainText } from './utils/text.js';
 import './style.css';
+
 
 let activeLaw = localStorage.getItem('law-study-law') || DEFAULT_LAW;
 let articles = [];
