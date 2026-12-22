@@ -1,4 +1,3 @@
-```javascript
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -91,4 +90,3 @@ function json(data, status = 200) {
     }
   });
 }
-```
