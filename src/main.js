@@ -1,5 +1,6 @@
 
 import { LAWS, DEFAULT_LAW } from './config/laws.js';
+
 import {
   searchLaw,
   fetchLawDetail,
@@ -15,146 +16,332 @@ import { renderHeader } from './components/Header.js';
 import { renderLaw } from './components/LawReader.js';
 import { renderToc } from './components/TableOfContents.js';
 import { initAudio } from './components/AudioPlayer.js';
-import { plainText } from './utils/text.js';
-import './style.css';
 
+import './style.css';
 
 let activeLaw = localStorage.getItem('law-study-law') || DEFAULT_LAW;
 let articles = [];
 let lawMeta = null;
-const $ = s => document.querySelector(s);
-const toast = message => {
-  const el = $('#toast'); el.textContent = message; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2600);
-};
-function setSyncStatus() { $('#sync-status').textContent = user ? '☁ 동기화 사용 중' : '로컬 모드'; }
-function setActiveTab() { renderHeader(activeLaw, loadLaw); }
+
+const $ = selector => document.querySelector(selector);
+
+function toast(message) {
+  const el = $('#toast');
+  if (!el) return;
+
+  el.textContent = message;
+  el.classList.add('show');
+
+  setTimeout(() => {
+    el.classList.remove('show');
+  }, 2600);
+}
+
+function setActiveTab() {
+  renderHeader(activeLaw, loadLaw);
+}
 
 async function loadLaw(key, force = false) {
-  activeLaw = key; localStorage.setItem('law-study-law', key); setActiveTab();
-  const config = LAWS.find(l => l.key === key);
+  activeLaw = key;
+  localStorage.setItem('law-study-law', key);
+
+  setActiveTab();
+
+  const config = LAWS.find(law => law.key === key);
+
+  if (!config) {
+    toast('법령 설정을 확인해 주세요.');
+    return;
+  }
+
   $('#law-title').textContent = config.name;
-  $('#law-content').innerHTML = '<div class="loading-state"><div class="loader"></div><p>최신 법령을 확인하고 있습니다.</p></div>';
+
+  $('#law-content').innerHTML = `
+    <div class="loading-state">
+      <div class="loader"></div>
+      <p>최신 법령을 확인하고 있습니다.</p>
+    </div>
+  `;
+
   try {
-    const cached = !force ? sessionStorage.getItem(`law:${key}`) : null;
-    let meta, payload;
+    const cached = !force
+      ? sessionStorage.getItem(`law:${key}`)
+      : null;
+
+    let meta;
+    let payload;
+
     if (cached) {
-      const parsed = JSON.parse(cached); meta = parsed.meta; payload = parsed.payload;
+      const parsed = JSON.parse(cached);
+      meta = parsed.meta;
+      payload = parsed.payload;
     } else {
       meta = await searchLaw(config.query);
-      if (!meta.id) throw new Error('법령 식별번호를 확인하지 못했습니다.');
+
+      if (!meta.id) {
+        throw new Error('법령 식별번호를 확인하지 못했습니다.');
+      }
+
       payload = await fetchLawDetail(meta.id);
-      sessionStorage.setItem(`law:${key}`, JSON.stringify({ meta, payload }));
+
+      sessionStorage.setItem(
+        `law:${key}`,
+        JSON.stringify({ meta, payload })
+      );
     }
+
     lawMeta = meta;
     articles = normalizeArticles(payload);
-    $('#law-meta').textContent = `시행일 ${formatDate(meta.effective)} · 공포일 ${formatDate(meta.promulgation)}`;
-    $('#official-link').href = meta.link || `https://www.law.go.kr/법령/${encodeURIComponent(config.name)}`;
-    $('#updated-at').textContent = `마지막 확인 ${new Date().toLocaleString('ko-KR')}`;
+
+    $('#law-meta').textContent =
+      `시행일 ${formatDate(meta.effective)} · 공포일 ${formatDate(meta.promulgation)}`;
+
+    $('#official-link').href =
+      meta.link ||
+      `https://www.law.go.kr/법령/${encodeURIComponent(config.name)}`;
+
+    $('#updated-at').textContent =
+      `마지막 확인 ${new Date().toLocaleString('ko-KR')}`;
+
     renderLaw(articles, readArticle, activeLaw);
+
     renderToc(articles, jumpToArticle);
-    await refreshHighlights();
+
+    refreshHighlights();
+
   } catch (error) {
-    $('#law-content').innerHTML = `<div class="empty-state"><h3>법령 정보를 불러오지 못했습니다.</h3><p>${escapeText(error.message)}</p><p>README의 API 인증키와 Worker 배포 설정을 확인해 주세요.</p><a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터에서 직접 확인 ↗</a></div>`;
-    $('#law-meta').textContent = '법령 API 연결 설정이 필요합니다.';
+    $('#law-content').innerHTML = `
+      <div class="empty-state">
+        <h3>법령 정보를 불러오지 못했습니다.</h3>
+        <p>${escapeText(error.message)}</p>
+        <p>README의 API 인증키와 Worker 배포 설정을 확인해 주세요.</p>
+        <a
+          href="https://www.law.go.kr"
+          target="_blank"
+          rel="noopener"
+        >
+          국가법령정보센터에서 직접 확인 ↗
+        </a>
+      </div>
+    `;
+
+    $('#law-meta').textContent =
+      '법령 API 연결 설정이 필요합니다.';
+
     console.error(error);
   }
 }
-function formatDate(v) {
-  if (!v) return '정보 없음';
-  const s = String(v).replace(/\\D/g,'');
-  return s.length === 8 ? `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}` : v;
+
+function formatDate(value) {
+  if (!value) return '정보 없음';
+
+  const digits = String(value).replace(/\D/g, '');
+
+  return digits.length === 8
+    ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`
+    : value;
 }
-function escapeText(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-async function refreshHighlights() {
+
+function escapeText(value) {
+  return String(value ?? '').replace(/[&<>"]/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;'
+  })[char]);
+}
+
+function refreshHighlights() {
+  const container = $('#law-content');
+
+  if (!container) return;
+
   const rows = localHighlights(activeLaw);
-  paintText($('#law-content'), rows, activeLaw);
+
+  paintText(container, rows, activeLaw);
 
   const count = $('#highlight-count');
+
   if (count) {
     count.textContent = `형광펜 ${rows.length}개`;
   }
 }
+
 function jumpToArticle(id) {
   const target = $(`#article-${CSS.escape(id)}`);
+
   if (!target) return;
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  target.classList.add('focused'); setTimeout(() => target.classList.remove('focused'), 1500);
+
+  target.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+  target.classList.add('focused');
+
+  setTimeout(() => {
+    target.classList.remove('focused');
+  }, 1500);
 }
+
 function readArticle(id) {
-  const article = articles.find(a => a.id === id);
+  const article = articles.find(item =>
+    String(item.id) === String(id)
+  );
+
   if (!article) return;
+
   window.speechSynthesis?.cancel();
+
   const rate = localStorage.getItem('law-study-rate') || '1';
   const select = $('#voice-select');
-  const { speak } = window.__lawSpeech || {};
-  import('./services/speech.js').then(m => m.speak(`${articleLabelText(article)}. ${article.text}`, rate, select.value));
-  $('#audio-state').textContent = `${articleLabelText(article)} 읽는 중`;
-}
-function articleLabelText(a) {
-  const n = String(a.number).replace(/^0+/, '');
-  return `제${n}조${a.title ? ` ${a.title}` : ''}`;
-}
-function currentReadableText() {
-  const articleNodes = [...document.querySelectorAll('.article-block')];
-  return articleNodes.map(n => `${n.querySelector('h2')?.textContent || ''}. ${n.querySelector('.article-text')?.dataset.raw || n.querySelector('.article-text')?.textContent || ''}`).join('\\n\\n');
-}
-function applyHighlight() {
-  const selection = window.getSelection();
-  const quote = selection?.toString().trim();
-  if (!quote) { toast('먼저 법령 문장을 드래그해 선택해 주세요.'); return; }
-  const node = selection.anchorNode?.parentElement?.closest('[data-article-id]');
-  const endNode = selection.focusNode?.parentElement?.closest('[data-article-id]');
-  if (!node || node !== endNode) { toast('형광펜은 하나의 조문 안에서 선택해 주세요.'); return; }
-  const record = { law_key: activeLaw, article_id: node.dataset.articleId, quote, color: selectionColor };
-  currentHighlights = storeLocalHighlight(activeLaw, record);
-  paintText($('#law-content'), currentHighlights, activeLaw);
-  saveHighlight(record).then(() => {
-    if (user) toast('형광펜이 저장되고 동기화되었습니다.');
-    else toast('이 기기에 저장했습니다. 로그인하면 기기 간 동기화됩니다.');
-  }).catch(e => { console.error(e); toast('클라우드 저장에 실패했습니다. 로컬에는 저장되어 있습니다.'); });
-  selection.removeAllRanges();
-  $('#highlight-count').textContent = `형광펜 ${currentHighlights.length}개`;
-}
-function initSelectionTools() {
-  $('#font-size-up')?.addEventListener('click', () => changeFontSize(1));
-  $('#font-size-down')?.addEventListener('click', () => changeFontSize(-1));
-}
-function changeFontSize(delta) {
-  const current = Number(localStorage.getItem('law-study-font-size') || 17);
-  const next = Math.max(14, Math.min(23, current + delta));
-  localStorage.setItem('law-study-font-size', next);
-  document.documentElement.style.setProperty('--reader-size', `${next}px`);
-}
-function initSettings() {
-  $('#settings-btn').addEventListener('click', () => $('#settings-dialog').showModal());
-  $('#font-weight').value = localStorage.getItem('law-study-weight') || '400';
-  $('#font-weight').addEventListener('change', e => {
-    localStorage.setItem('law-study-weight', e.target.value);
-    document.documentElement.style.setProperty('--reader-weight', e.target.value);
+
+  import('./services/speech.js').then(module => {
+    module.speak(
+      `${articleLabelText(article)}. ${article.text}`,
+      rate,
+      select?.value
+    );
+  }).catch(error => {
+    console.error('음성 재생 오류:', error);
+    toast('음성 재생에 실패했습니다.');
   });
-  $('#auto-refresh').checked = localStorage.getItem('law-study-auto-refresh') !== 'false';
-  $('#auto-refresh').addEventListener('change', e => localStorage.setItem('law-study-auto-refresh', e.target.checked));
-  $('#toc-collapse').addEventListener('click', () => $('.toc-panel').classList.toggle('collapsed'));
-  $('#toc-filter').addEventListener('input', () => renderToc(articles, jumpToArticle));
-  $('#refresh-law').addEventListener('click', () => loadLaw(activeLaw, true));
+
+  const audioState = $('#audio-state');
+
+  if (audioState) {
+    audioState.textContent =
+      `${articleLabelText(article)} 읽는 중`;
+  }
+}
+
+function articleLabelText(article) {
+  const number = String(article.number).replace(/^0+/, '');
+
+  return `제${number}조${article.title ? ` ${article.title}` : ''}`;
+}
+
+function currentReadableText() {
+  const articleNodes = [
+    ...document.querySelectorAll('.article-block')
+  ];
+
+  return articleNodes.map(node => {
+    const heading =
+      node.querySelector('h2')?.textContent || '';
+
+    const paragraph = node.querySelector('.article-text');
+
+    const text =
+      paragraph?.dataset.raw ||
+      paragraph?.textContent ||
+      '';
+
+    return `${heading}. ${text}`;
+  }).join('\n\n');
+}
+
+function initSelectionTools() {
+  $('#font-size-up')?.addEventListener('click', () => {
+    changeFontSize(1);
+  });
+
+  $('#font-size-down')?.addEventListener('click', () => {
+    changeFontSize(-1);
+  });
+}
+
+function changeFontSize(delta) {
+  const current = Number(
+    localStorage.getItem('law-study-font-size') || 17
+  );
+
+  const next = Math.max(
+    14,
+    Math.min(23, current + delta)
+  );
+
+  localStorage.setItem('law-study-font-size', next);
+
+  document.documentElement.style.setProperty(
+    '--reader-size',
+    `${next}px`
+  );
+}
+
+function initSettings() {
+  $('#settings-btn')?.addEventListener('click', () => {
+    $('#settings-dialog')?.showModal();
+  });
+
+  const weight = $('#font-weight');
+
+  if (weight) {
+    weight.value =
+      localStorage.getItem('law-study-weight') || '400';
+
+    weight.addEventListener('change', event => {
+      localStorage.setItem(
+        'law-study-weight',
+        event.target.value
+      );
+
+      document.documentElement.style.setProperty(
+        '--reader-weight',
+        event.target.value
+      );
+    });
+  }
+
+  const autoRefresh = $('#auto-refresh');
+
+  if (autoRefresh) {
+    autoRefresh.checked =
+      localStorage.getItem('law-study-auto-refresh') !== 'false';
+
+    autoRefresh.addEventListener('change', event => {
+      localStorage.setItem(
+        'law-study-auto-refresh',
+        event.target.checked
+      );
+    });
+  }
+
+  $('#toc-collapse')?.addEventListener('click', () => {
+    $('.toc-panel')?.classList.toggle('collapsed');
+  });
+
+  $('#toc-filter')?.addEventListener('input', () => {
+    renderToc(articles, jumpToArticle);
+  });
+
+  $('#refresh-law')?.addEventListener('click', () => {
+    loadLaw(activeLaw, true);
+  });
 }
 
 async function boot() {
-  initSelectionTools(); initSettings(); 
-  initAudio(currentReadableText);
-  changeFontSize(0);
-  
+  initSelectionTools();
+  initSettings();
 
-  // 앱을 열 때마다 현행 법령을 다시 조회합니다.
+  initAudio(currentReadableText);
+
+  changeFontSize(0);
+
+  // 현행 법령 조회
   await loadLaw(activeLaw, true);
-  if ($('#auto-refresh').checked) {
-    // 열린 화면에서도 6시간마다 최신 시행 법령을 확인합니다.
+
+  // 6시간마다 최신 법령 확인
+  if ($('#auto-refresh')?.checked) {
     window.setInterval(() => {
-      if (document.visibilityState === 'visible' && $('#auto-refresh').checked) {
+      if (
+        document.visibilityState === 'visible' &&
+        $('#auto-refresh')?.checked
+      ) {
         loadLaw(activeLaw, true);
       }
     }, 6 * 60 * 60 * 1000);
   }
 }
+
 boot();
