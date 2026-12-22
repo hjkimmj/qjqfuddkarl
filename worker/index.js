@@ -18,8 +18,16 @@ export default {
     } else if (url.pathname === '/api/law/detail') {
       const id = url.searchParams.get('id');
       if (!id) return json({ error: 'id is required' }, 400);
-      targetUrl = new URL('https://www.law.go.kr/DRF/lawService.do');
-      targetUrl.search = new URLSearchParams({ OC: env.LAW_OC, target: 'law', type: 'JSON', ID: id });
+      targetUrl = new URL('http://www.law.go.kr/DRF/lawSearch.do');
+      targetUrl.search = new URLSearchParams({
+  OC: env.LAW_OC.trim(),
+  target: 'law',
+  type: 'JSON',
+  query: query,
+  search: '1',
+  display: '20',
+  sort: 'efdes'
+}).toString();
     } else return json({ error: 'Not found' }, 404);
     try {
       const upstream = await fetch(targetUrl.toString(), { headers: { 'Accept': 'application/json' } });
