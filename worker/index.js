@@ -8,7 +8,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // CORS 사전 요청
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: cors });
     }
@@ -17,19 +16,17 @@ export default {
       return json({ error: "Method not allowed" }, 405);
     }
 
-    // Worker 상태 확인
     if (url.pathname === "/") {
       return new Response("Law API Worker is running", {
         headers: cors
       });
     }
 
-    // 검색 주소 확인
     if (url.pathname !== "/api/law/search") {
       return json({ error: "Not found" }, 404);
     }
 
-    // API 인증값 확인
+    // 인증값 확인
     const oc = env.LAW_OC;
 
     if (!oc || !oc.trim()) {
@@ -47,25 +44,48 @@ export default {
       }, 400);
     }
 
-    // 국가법령정보센터 API 요청
+    // 공식 API 요청 주소
     const target = new URL(
-      "https://www.law.go.kr/DRF/lawSearch.do"
+      "http://www.law.go.kr/DRF/lawSearch.do"
     );
 
     target.searchParams.set("OC", oc.trim());
     target.searchParams.set("target", "law");
     target.searchParams.set("type", "JSON");
     target.searchParams.set("query", query.trim());
+    target.searchParams.set("search", "1");
+    target.searchParams.set("display", "20");
+    target.searchParams.set("page", "1");
+    target.searchParams.set("sort", "efdes");
 
     try {
       const response = await fetch(target.toString(), {
         method: "GET",
+        redirect: "follow",
         headers: {
           "Accept": "application/json"
         }
       });
 
       const body = await response.text();
+
+      // API 오류 진단
+      if (body.includes("필수입력요소 검증에 실패")) {
+        return json({
+          error: "Law API parameter validation failed",
+          diagnostic: {
+            endpoint: target.origin + target.pathname,
+            OC_exists: true,
+            OC_length: oc.trim().length,
+            target: target.searchParams.get("target"),
+            type: target.searchParams.get("type"),
+            query: target.searchParams.get("query"),
+            search: target.searchParams.get("search"),
+            httpStatus: response.status
+          },
+          upstreamResponse: body
+        }, 502);
+      }
 
       return new Response(body, {
         status: response.status,
@@ -88,7 +108,7 @@ export default {
 };
 
 function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
+  return new Response(JSON.stringify(data, null, 2), {
     status,
     headers: {
       ...cors,
