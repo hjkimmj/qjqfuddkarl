@@ -73,12 +73,13 @@ export function normalizeArticles(payload) {
     const sub = collect(a.항 || a.paragraphs, ['호', '목']);
 
     // 조문내용 앞부분에 반복 포함된 "제○조(제목)" 표시는 화면 제목과 중복되므로 제거
+    const escapedNumber = number.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
     const branchPart = branch ? `(?:\\s*의\\s*${branch})?` : '';
     const headingPattern = new RegExp(
-      `^\\s*(?:<[^>]+>\\s*)*제\\s*${number.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const number = String(a.조문번호 || a.articleNo || i + 1);
-    const branch = String(a.조문가지번호 || '');
-    const title = String(a.조문제목 || a.articleTitle || '').trim();
-    const sub = collect(a.항 || a.paragraphs, ['호', '목']);
+      `^\\s*(?:<[^>]+>\\s*)*제\\s*${escapedNumber}\\s*조${branchPart}\\s*(?:\\([^)]*\\))?\\s*`,
+      'i'
+    );
+    const body = main.replace(headingPattern, '');
 
     articles.push({')}\\s*조${branchPart}\\s*(?:\\([^)]*\\))?\\s*`,
       'i'
