@@ -17,53 +17,47 @@ export default {
     }
 
     if (url.pathname === "/") {
-      return new Response("Law API Worker is running", {
-        headers: cors
-      });
+      return new Response("Law API Worker is running", { headers: cors });
     }
 
     const isSearch = url.pathname === "/api/law/search";
     const isDetail = url.pathname === "/api/law/detail";
-
-    if (!isSearch && !isDetail) {
-      return json({ error: "Not found" }, 404);
-    }
+    if (!isSearch && !isDetail) return json({ error: "Not found" }, 404);
 
     const oc = env.LAW_OC;
+    if (!oc || !oc.trim()) return json({ error: "LAW_OC secret is missing" }, 500);
 
-    if (!oc || !oc.trim()) {
-      return json({
-        error: "LAW_OC secret is missing"
-      }, 500);
-    }
+    const query = (url.searchParams.get("query") || "").trim();
+    const id = (url.searchParams.get("id") || "").trim();
 
-    // 검색은 lawSearch.do, 본문 조회는 lawService.do
+    if (isSearch && !query) return json({ error: "query is required" }, 400);
+    if (isDetail && !/^\d+$/.test(id)) return json({ error: "id is required" }, 400);
+
     const target = new URL(
       `https://www.law.go.kr/DRF/${isSearch ? "lawSearch" : "lawService"}.do`
     );
-
     target.searchParams.set("OC", oc.trim());
     target.searchParams.set("target", "law");
     target.searchParams.set("type", "JSON");
 
     if (isSearch) {
-      const query = (url.searchParams.get("query") || "").trim();
-      if (query) target.searchParams.set("query", query);
+      target.searchParams.set("query", query);
+      target.searchParams.set("search", "1");
       target.searchParams.set("display", "100");
+      target.searchParams.set("page", "1");
     } else {
-      const id = (url.searchParams.get("id") || "").trim();
-      if (!/^\d+$/.test(id)) {
-        return json({ error: "id is required" }, 400);
-      }
       target.searchParams.set("ID", id);
     }
 
-    // 법제처는 신청 시 등록한 도메인을 Referer로 확인할 수 있음
-    // LAW_REFERER가 없으면 이 Worker의 주소를 사용
-    const referer = (env.LAW_REFERER || "").trim() || `${url.origin}/`;
+    // Prefer an explicitly registered API domain; otherwise forward the actual
+    // browser page Referer. Never substitute the Worker URL unless neither exists.
+    const referer =
+      (env.LAW_REFERER || "").trim() ||
+      request.headers.get("Referer") ||
+      "https://hjkimmj.github.io/qjqfuddkarl/";
 
     try {
-      const response = await fetch(target.toString(), {
+      const upstream = await fetch(target.toString(), {
         method: "GET",
         redirect: "follow",
         headers: {
@@ -73,33 +67,40 @@ export default {
         }
       });
 
-      const body = await response.text();
-
-      // 인증 실패도 HTTP 200으로 오므로 본문을 확인
-      if (body.slice(0, 500).includes("검증에 실패")) {
+      const body = await upstream.text();
+      const diagnostic = body.slice(0, 1000);
+      if (/검증에 실패|필수입력요소/.test(diagnostic)) {
         return json({
           error: "Law API rejected the request",
-          upstream: body.slice(0, 500),
-          sentReferer: referer
+          upstreamStatus: upstream.status,
+          upstream: diagnostic,
+          sentReferer: referer,
+          requestType: isSearch ? "search" : "detail"
         }, 502);
       }
 
-      return new Response(body, {
-        status: response.status,
+      let parsed;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        return json({
+          error: "Law API returned a non-JSON response",
+          upstreamStatus: upstream.status,
+          contentType: upstream.headers.get("content-type"),
+          preview: diagnostic
+        }, 502);
+      }
+
+      return new Response(JSON.stringify(parsed), {
+        status: upstream.status,
         headers: {
           ...cors,
-          "Content-Type":
-            response.headers.get("content-type") ||
-            "application/json; charset=utf-8",
+          "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "no-store"
         }
       });
-
     } catch (error) {
-      return json({
-        error: "Law API request failed",
-        message: error.message
-      }, 502);
+      return json({ error: "Law API request failed", message: error.message }, 502);
     }
   }
 };
@@ -107,9 +108,6 @@ export default {
 function json(data, status = 200) {
   return new Response(JSON.stringify(data, null, 2), {
     status,
-    headers: {
-      ...cors,
-      "Content-Type": "application/json; charset=utf-8"
-    }
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
   });
 }

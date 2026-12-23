@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f7f6f2" />
   <meta name="description" content="법령을 읽고, 듣고, 표시하는 개인 법령 학습 공간" />
-  <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="googlebot" content="noindex, nofollow">
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="googlebot" content="noindex, nofollow" />
   <title>LAW STUDY — 법령 학습</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/moonspam/NanumSquare@2.0/nanumsquare.css" />
@@ -17,7 +17,7 @@
       <a class="brand" href="#" aria-label="LAW STUDY 홈"><span class="brand-mark">L</span><span>LAW <b>STUDY</b></span></a>
       <nav id="law-tabs" class="law-tabs" aria-label="법령 선택"></nav>
       <div class="top-actions">
-        <span id="sync-status" class="sync-status">로컬 모드</span>
+        <span id="sync-status" class="sync-status">로그인하지 않음 · 이 기기에 저장</span>
         <button id="settings-btn" class="icon-button" title="설정" aria-label="설정">⚙</button>
         <button id="login-btn" class="login-button">로그인</button>
       </div>
@@ -99,11 +99,11 @@
     </dialog>
 
     <dialog id="auth-dialog" class="modal auth-modal">
-      <form method="dialog" class="modal-head"><div><span class="eyebrow">CLOUD SYNC</span><h2>학습 기록 동기화</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
-      <p class="muted">로그인하면 형광펜 표시를 다른 기기에서도 이어서 볼 수 있습니다.</p>
-      <label class="field-label" for="email-input">이메일</label><input id="email-input" class="text-input" type="email" placeholder="name@example.com" />
-      <label class="field-label" for="password-input">비밀번호</label><input id="password-input" class="text-input" type="password" placeholder="비밀번호" />
-      <div class="auth-actions"><button id="signup-btn" class="quiet-button" type="button">회원가입</button><button id="email-login-btn" class="primary-button" type="button">로그인</button></div>
+      <form method="dialog" class="modal-head"><div><span class="eyebrow">CLOUD SYNC</span><h2>계정 로그인</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
+      <p class="muted">로그인하면 메모와 형광펜 표시가 계정에 저장되어 다른 기기에서도 이어집니다.</p>
+      <label class="field-label" for="email-input">이메일</label><input id="email-input" class="text-input" type="email" autocomplete="username" placeholder="name@example.com" />
+      <label class="field-label" for="password-input">비밀번호</label><input id="password-input" class="text-input" type="password" autocomplete="current-password" placeholder="비밀번호" />
+      <div class="auth-actions"><button id="email-login-btn" class="primary-button" type="button">로그인</button></div>
       <p id="auth-message" class="small muted"></p>
     </dialog>
     <div id="toast" class="toast" role="status"></div>
