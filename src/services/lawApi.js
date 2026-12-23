@@ -73,11 +73,10 @@ export function normalizeArticles(payload) {
     const sub = collect(a.항 || a.paragraphs, ['호', '목']);
 
     // 조문내용 앞부분에 반복 포함된 "제○조(제목)" 표시는 화면 제목과 중복되므로 제거
-    const escapedNumber = number.replace(/[.*+?^${}()|[\\]\\]/g, '\\const escapedNumber = number.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');');
-    const branchPart = branch ? `(?:\\s*의\\s*${branch})?` : '';
     const headingPattern = new RegExp(
-      `^\\s*(?:<[^>]+>\\s*)*제\\s*${escapedNumber}\\s*조${branchPart}\\s*(?:\\([^)]*\\))?\\s*`,
-      'i'
+      '^\\s*(?:<[^>]+>\\s*)*제\\s*' + number + '\\s*조' +
+      (branch ? '(?:\\s*의\\s*' + branch + ')?' : '') +
+      '\\s*(?:\\([^)]*\\))?\\s*'
     );
     const body = main.replace(headingPattern, '');
 
@@ -91,7 +90,7 @@ export function normalizeArticles(payload) {
       id: number.padStart(6, '0') + (branch ? `-${branch}` : ''),
       number,
       title: branch ? `[조의${branch}] ${title}` : title,
-      text: [main, ...sub].filter(Boolean).join('\n') || '조문 내용을 불러오지 못했습니다.',
+      text: [body, ...sub].filter(Boolean).join('\n') || '조문 내용을 불러오지 못했습니다.',
       changed: a.조문변경여부 === 'Y',
       chapter
     });
