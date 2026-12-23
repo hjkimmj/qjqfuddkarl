@@ -76,7 +76,7 @@ export default {
           upstream: diagnostic,
           sentReferer: referer,
           requestType: isSearch ? "search" : "detail"
-        }, 502);
+        }, 502, oc.trim());
       }
 
       let parsed;
@@ -88,10 +88,12 @@ export default {
           upstreamStatus: upstream.status,
           contentType: upstream.headers.get("content-type"),
           preview: diagnostic
-        }, 502);
+        }, 502, oc.trim());
       }
 
-      return new Response(JSON.stringify(parsed), {
+      // Never expose the Law.go.kr OC credential in browser-visible response data.
+      const safePayload = redactSecret(parsed, oc.trim());
+      return new Response(JSON.stringify(safePayload), {
         status: upstream.status,
         headers: {
           ...cors,
@@ -100,13 +102,26 @@ export default {
         }
       });
     } catch (error) {
-      return json({ error: "Law API request failed", message: error.message }, 502);
+      return json({ error: "Law API request failed", message: error.message }, 502, oc.trim());
     }
   }
 };
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data, null, 2), {
+function redactSecret(value, secret) {
+  if (!secret) return value;
+  if (typeof value === "string") return value.split(secret).join("***");
+  if (Array.isArray(value)) return value.map(item => redactSecret(item, secret));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key.split(secret).join("***"),
+      redactSecret(item, secret)
+    ]));
+  }
+  return value;
+}
+
+function json(data, status = 200, secret = "") {
+  return new Response(JSON.stringify(redactSecret(data, secret), null, 2), {
     status,
     headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
   });
