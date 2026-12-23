@@ -101,8 +101,8 @@ async function loadLaw(key, force = false) {
       payload = parsed.payload;
     } else {
       meta = await searchLaw(config.query);
-      if (!meta.id) throw new Error('검색 결과에서 법령ID를 확인하지 못했습니다.');
-      payload = await fetchLawDetail(meta.id);
+      if (!meta.mst) throw new Error('검색 결과에서 법령일련번호(MST)를 확인하지 못했습니다.');
+      payload = await fetchLawDetail(meta.mst);
       sessionStorage.setItem(`law:${key}`, JSON.stringify({ meta, payload }));
     }
 
