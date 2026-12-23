@@ -33,7 +33,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_LAW_API_PROXY: ${{ secrets.VITE_LAW_API_PROXY }}
+          VITE_LAW_API_PROXY: ${{ secrets.VITE_LAW_API_PROXY || vars.VITE_LAW_API_PROXY }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
