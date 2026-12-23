@@ -3,7 +3,7 @@ import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.
 import { localHighlights, paintText } from './services/highlight.js';
 import {
   supabase, getUser, signIn, signOut, onAuthChange,
-  loadHighlights, replaceArticleHighlights,
+  loadHighlights, replaceArticleHighlights, syncLocalHighlights,
   loadArticleNotes, saveArticleNote
 } from './services/supabase.js';
 import { renderHeader } from './components/Header.js';
@@ -45,6 +45,7 @@ async function renderCurrentLaw() {
   let notes = {};
   if (currentUser) {
     try {
+      await syncLocalHighlights(activeLaw, localHighlights(activeLaw));
       notes = await loadArticleNotes(activeLaw);
       cloudHighlights = await loadHighlights(activeLaw);
     } catch (error) {

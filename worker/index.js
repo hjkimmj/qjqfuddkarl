@@ -37,7 +37,7 @@ export default {
       `https://www.law.go.kr/DRF/${isSearch ? "lawSearch" : "lawService"}.do`
     );
     target.searchParams.set("OC", oc.trim());
-    target.searchParams.set("target", "law");
+    target.searchParams.set("target", isSearch ? "law" : "lawjosub");
     target.searchParams.set("type", "JSON");
 
     if (isSearch) {

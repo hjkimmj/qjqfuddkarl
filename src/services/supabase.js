@@ -39,6 +39,25 @@ export async function loadHighlights(lawKey) {
   return data || [];
 }
 
+export async function syncLocalHighlights(lawKey, rows) {
+  if (!supabase || !rows?.length) return;
+  const user = await getUser();
+  if (!user) return;
+  const records = rows.map(row => ({
+    user_id: user.id,
+    law_key: lawKey,
+    article_id: row.article_id,
+    quote: row.quote,
+    start: row.start,
+    end: row.end,
+    color: row.color
+  }));
+  const { error } = await supabase.from('highlights').upsert(records, {
+    onConflict: 'user_id,law_key,article_id,quote,color'
+  });
+  if (error) throw error;
+}
+
 export async function replaceArticleHighlights(lawKey, articleId, rows) {
   if (!supabase) return;
   const user = await getUser();

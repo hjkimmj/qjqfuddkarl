@@ -5,8 +5,12 @@ const toArray = v => (Array.isArray(v) ? v : v ? [v] : []);
 export async function searchLaw(name) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다. README의 Cloudflare Worker 설정을 완료해 주세요.');
   const response = await fetch(`${API_BASE}/api/law/search?query=${encodeURIComponent(name)}`);
-  if (!response.ok) throw new Error(`법령 검색 실패 (${response.status})`);
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = data?.upstream || data?.error || data?.message;
+    throw new Error(`법령 검색 실패 (${response.status})${detail ? `: ${detail}` : ''}`);
+  }
+  if (!data) throw new Error('법령 검색 응답이 JSON 형식이 아닙니다.');
   const rows = toArray(data?.LawSearch?.law || data?.law || data?.items);
   const norm = v => String(v || '').replace(/\s/g, '');
   const exact = rows.find(x => norm(x.법령명한글 || x.법령명_한글 || x.lawNm) === norm(name));
@@ -25,8 +29,13 @@ export async function searchLaw(name) {
 export async function fetchLawDetail(id) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다.');
   const response = await fetch(`${API_BASE}/api/law/detail?id=${encodeURIComponent(id)}`);
-  if (!response.ok) throw new Error(`법령 본문 조회 실패 (${response.status})`);
-  return response.json();
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = data?.upstream || data?.error || data?.message;
+    throw new Error(`법령 본문 조회 실패 (${response.status})${detail ? `: ${detail}` : ''}`);
+  }
+  if (!data) throw new Error('법령 본문 응답이 JSON 형식이 아닙니다.');
+  return data;
 }
 
 // 항 → 호 → 목 순서로 내용을 모두 모음
