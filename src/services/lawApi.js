@@ -28,7 +28,7 @@ export async function searchLaw(name) {
 
 export async function fetchLawDetail(mst) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다.');
-  const response = await fetch(`${API_BASE}/api/law/detail?id=${encodeURIComponent(id)}`);
+  const response = await fetch(`${API_BASE}/api/law/detail?id=${encodeURIComponent(mst)}`);
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
