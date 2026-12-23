@@ -22,7 +22,10 @@ export default {
       });
     }
 
-    if (url.pathname !== "/api/law/search") {
+    const isSearch = url.pathname === "/api/law/search";
+    const isDetail = url.pathname === "/api/law/detail";
+
+    if (!isSearch && !isDetail) {
       return json({ error: "Not found" }, 404);
     }
 
@@ -34,20 +37,25 @@ export default {
       }, 500);
     }
 
-    // 공식 예시와 동일한 필수 파라미터만 먼저 전송
+    // 검색은 lawSearch.do, 본문 조회는 lawService.do
     const target = new URL(
-      "https://www.law.go.kr/DRF/lawSearch.do"
+      `https://www.law.go.kr/DRF/${isSearch ? "lawSearch" : "lawService"}.do`
     );
 
     target.searchParams.set("OC", oc.trim());
     target.searchParams.set("target", "law");
     target.searchParams.set("type", "JSON");
 
-    // 검색어가 전달된 경우에만 추가
-    const query = url.searchParams.get("query");
-
-    if (query && query.trim()) {
-      target.searchParams.set("query", query.trim());
+    if (isSearch) {
+      const query = (url.searchParams.get("query") || "").trim();
+      if (query) target.searchParams.set("query", query);
+      target.searchParams.set("display", "100");
+    } else {
+      const id = (url.searchParams.get("id") || "").trim();
+      if (!/^\d+$/.test(id)) {
+        return json({ error: "id is required" }, 400);
+      }
+      target.searchParams.set("ID", id);
     }
 
     // 법제처는 신청 시 등록한 도메인을 Referer로 확인할 수 있음
@@ -68,7 +76,7 @@ export default {
       const body = await response.text();
 
       // 인증 실패도 HTTP 200으로 오므로 본문을 확인
-      if (body.includes("검증에 실패")) {
+      if (body.slice(0, 500).includes("검증에 실패")) {
         return json({
           error: "Law API rejected the request",
           upstream: body.slice(0, 500),
