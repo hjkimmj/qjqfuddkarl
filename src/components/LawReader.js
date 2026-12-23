@@ -20,10 +20,10 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
   root.innerHTML = `
     <div class="highlight-toolbar">
       <span>드래그한 글자에 표시</span>
-      <button type="button" data-color="yellow" title="노란색">🟨</button>
-      <button type="button" data-color="green" title="초록색">🟩</button>
-      <button type="button" data-color="pink" title="분홍색">🩷</button>
-      <button type="button" data-color="blue" title="파란색">🟦</button>
+      <button type="button" class="highlight-color yellow" data-color="yellow" title="노란색" aria-label="노란색"></button>
+      <button type="button" class="highlight-color green" data-color="green" title="초록색" aria-label="초록색"></button>
+      <button type="button" class="highlight-color pink" data-color="pink" title="분홍색" aria-label="분홍색"></button>
+      <button type="button" class="highlight-color blue" data-color="blue" title="파란색" aria-label="파란색"></button>
       <button type="button" data-erase title="선택 영역 지우기">지우개</button>
     </div>
     ${articles.map(a => {
