@@ -41,7 +41,7 @@ export default {
 
     target.searchParams.set("OC", oc.trim());
     target.searchParams.set("target", "law");
-    target.searchParams.set("type", "json");
+    target.searchParams.set("type", "JSON");
 
     // 검색어가 전달된 경우에만 추가
     const query = url.searchParams.get("query");
@@ -50,16 +50,31 @@ export default {
       target.searchParams.set("query", query.trim());
     }
 
+    // 법제처는 신청 시 등록한 도메인을 Referer로 확인할 수 있음
+    // LAW_REFERER가 없으면 이 Worker의 주소를 사용
+    const referer = (env.LAW_REFERER || "").trim() || `${url.origin}/`;
+
     try {
       const response = await fetch(target.toString(), {
         method: "GET",
         redirect: "follow",
         headers: {
-          "Accept": "application/json"
+          "Accept": "application/json",
+          "Referer": referer,
+          "User-Agent": "Mozilla/5.0 (compatible; LawStudy/1.0)"
         }
       });
 
       const body = await response.text();
+
+      // 인증 실패도 HTTP 200으로 오므로 본문을 확인
+      if (body.includes("검증에 실패")) {
+        return json({
+          error: "Law API rejected the request",
+          upstream: body.slice(0, 500),
+          sentReferer: referer
+        }, 502);
+      }
 
       return new Response(body, {
         status: response.status,
