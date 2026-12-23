@@ -37,7 +37,7 @@ export default {
       `https://www.law.go.kr/DRF/${isSearch ? "lawSearch" : "lawService"}.do`
     );
     target.searchParams.set("OC", oc.trim());
-    target.searchParams.set("target", isSearch ? "law" : "lawjosub");
+    target.searchParams.set("target", "law");
     target.searchParams.set("type", "JSON");
 
     if (isSearch) {
@@ -46,7 +46,7 @@ export default {
       target.searchParams.set("display", "100");
       target.searchParams.set("page", "1");
     } else {
-      target.searchParams.set("ID", id);
+      target.searchParams.set("MST", id);
     }
 
     // Prefer an explicitly registered API domain; otherwise forward the actual
