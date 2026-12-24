@@ -8,6 +8,8 @@ import {
 
 import { articleLabel } from '../utils/text.js';
 
+let toolbarController = null;
+
 export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSaveNote = async () => {}, onHighlightChange = async () => {}) {
   const root = document.querySelector('#law-content');
   if (!root) return;
@@ -92,10 +94,19 @@ ${articles.map(a => {
     return { article_id: article.dataset.articleId, start, end, quote };
   }
 
+  // 법령을 다시 렌더링할 때 이전 도구 이벤트를 제거해 중복 실행을 방지합니다.
+  toolbarController?.abort();
+  toolbarController = new AbortController();
+  const toolbarSignal = { signal: toolbarController.signal };
+  let pendingSelection = null;
+
   document.querySelectorAll('.reader-toolbar [data-color]').forEach(button => {
-    button.addEventListener('pointerdown', event => event.preventDefault());
+    button.addEventListener('pointerdown', () => {
+      pendingSelection = getSelectionInfo();
+    }, toolbarSignal);
     button.addEventListener('click', async () => {
-      const selected = getSelectionInfo();
+      const selected = getSelectionInfo() || pendingSelection;
+      pendingSelection = null;
       if (!selected) {
         alert('먼저 법령 본문에서 글자를 드래그해 선택해 주세요.');
         return;
@@ -104,20 +115,25 @@ ${articles.map(a => {
       refreshHighlights();
       try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
       window.getSelection()?.removeAllRanges();
-    });
+    }, toolbarSignal);
   });
 
   const eraseButton = document.querySelector('.reader-toolbar [data-erase]');
-  eraseButton.addEventListener('pointerdown', event => event.preventDefault());
-  eraseButton.addEventListener('click', async () => {
-    const selected = getSelectionInfo();
-    if (!selected) {
-      alert('삭제할 형광펜 영역의 글자를 드래그해 선택해 주세요.');
-      return;
-    }
-    removeLocalHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end);
-    refreshHighlights();
-    try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
-    window.getSelection()?.removeAllRanges();
-  });
+  if (eraseButton) {
+    eraseButton.addEventListener('pointerdown', () => {
+      pendingSelection = getSelectionInfo();
+    }, toolbarSignal);
+    eraseButton.addEventListener('click', async () => {
+      const selected = getSelectionInfo() || pendingSelection;
+      pendingSelection = null;
+      if (!selected) {
+        alert('삭제할 형광펜 영역의 글자를 드래그해 선택해 주세요.');
+        return;
+      }
+      removeLocalHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end);
+      refreshHighlights();
+      try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      window.getSelection()?.removeAllRanges();
+    }, toolbarSignal);
+  }
 }
