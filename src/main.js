@@ -117,7 +117,13 @@ async function renderCurrentLaw() {
   }
 
   const localNotes = loadLocalArticleNotes(activeLaw);
-  const notes = { ...cloudNotes, ...localNotes };
+  const notes = { ...cloudNotes };
+  for (const [articleId, localNote] of Object.entries(localNotes)) {
+    const cloudNote = notes[articleId];
+    if (!cloudNote || new Date(localNote.updated_at || 0) > new Date(cloudNote.updated_at || 0)) {
+      notes[articleId] = localNote;
+    }
+  }
   renderLaw(
     articles,
     readArticle,
@@ -152,6 +158,7 @@ async function handleAuthenticatedUser(user, migrate = false) {
     return;
   }
 
+  updateAuthUI(user);
   if (migrate) {
     await syncLocalDataToCloud(user);
   } else {
