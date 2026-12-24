@@ -2,7 +2,7 @@ import { LAWS, DEFAULT_LAW } from './config/laws.js';
 import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.js';
 import { localHighlights, paintText, setHighlightProfile, mergeHighlights } from './services/highlight.js';
 import {
-  supabase, getUser, signIn, signUp, signOut, onAuthChange,
+  supabase, getUser, signIn, signOut, onAuthChange,
   loadHighlights, replaceArticleHighlights, loadArticleNotes, saveArticleNote, syncLocalHighlights
 } from './services/supabase.js';
 import { renderHeader } from './components/Header.js';
@@ -348,37 +348,6 @@ function initAuth() {
       toast('로그인 및 클라우드 동기화가 완료되었습니다.');
     } catch (error) {
       message.textContent = error.message || '로그인하지 못했습니다.';
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  $('#signup-btn')?.addEventListener('click', async () => {
-    const email = $('#email-input').value.trim();
-    const password = $('#password-input').value;
-    const message = $('#auth-message');
-    if (!email || !password) {
-      message.textContent = '이메일과 비밀번호를 입력해 주세요.';
-      return;
-    }
-    if (password.length < 8) {
-      message.textContent = '비밀번호는 8자 이상으로 설정해 주세요.';
-      return;
-    }
-    const button = $('#signup-btn');
-    button.disabled = true;
-    message.textContent = '계정을 생성하고 있습니다…';
-    try {
-      const { user, session } = await signUp(email, password);
-      if (session && user) {
-        await handleAuthenticatedUser(user, true);
-        $('#auth-dialog').close();
-        toast('계정 생성 및 동기화가 완료되었습니다.');
-      } else {
-        message.textContent = '가입 요청이 완료되었습니다. 이메일 인증을 마친 뒤 로그인해 주세요.';
-      }
-    } catch (error) {
-      message.textContent = error.message || '계정을 생성하지 못했습니다.';
     } finally {
       button.disabled = false;
     }
