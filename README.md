@@ -46,7 +46,7 @@ GitHub 저장소의 Settings → Secrets and variables → Actions에 다음 값
 
 Supabase SQL Editor에서 `supabase/schema.sql`을 실행해 `highlights`, `article_notes` 테이블과 RLS 정책을 생성합니다.
 
-- 기존에 등록된 이메일과 비밀번호로 로그인합니다.
+- 사이트에서 이메일·비밀번호로 직접 회원가입하거나 로그인합니다.\n- 이메일 인증 없이 가입하려면 Supabase Authentication → Sign In / Providers → Email에서 Confirm email을 비활성화합니다.
 - 로그인 세션은 브라우저에 유지되며 로그아웃하면 종료됩니다.
 - 다른 기기에서도 같은 이메일과 비밀번호로 로그인하면 동일한 사용자 계정의 메모와 형광펜을 불러옵니다.
 - 기존 브라우저의 로컬 메모와 형광펜은 로그인 시 계정으로 업로드되며, 클라우드 데이터와 병합됩니다.
