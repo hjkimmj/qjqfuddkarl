@@ -1,6 +1,6 @@
 import { LAWS, DEFAULT_LAW } from './config/laws.js';
 import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.js';
-import { localHighlights, paintText, setHighlightProfile, mergeHighlights } from './services/highlight.js';
+import { localHighlights, paintText, setHighlightProfile, mergeHighlights, replaceLocalHighlights } from './services/highlight.js';
 import {
   supabase, getUser, signIn, signOut, onAuthChange,
   loadHighlights, replaceArticleHighlights, loadArticleNotes, saveArticleNote, syncLocalHighlights
@@ -100,6 +100,7 @@ async function loadCloudData(lawKey) {
     loadArticleNotes(lawKey)
   ]);
   cloudHighlights = highlights;
+  replaceLocalHighlights(lawKey, mergeHighlights(localHighlights(lawKey), highlights));
   cloudNotes = notes;
 }
 
