@@ -1,6 +1,6 @@
-const API_BASE = (import.meta.env.VITE_LAW_API_PROXY || '').trim().replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_LAW_API_PROXY || '').trim().replace(/\\/+$/, '');
 
-const toArray = v => (Array.isArray(v) ? v : v ? [v] : []);
+const toArray = value => (Array.isArray(value) ? value : value ? [value] : []);
 
 export async function searchLaw(name) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다. README의 Cloudflare Worker 설정을 완료해 주세요.');
@@ -12,9 +12,8 @@ export async function searchLaw(name) {
   }
   if (!data) throw new Error('법령 검색 응답이 JSON 형식이 아닙니다.');
   const rows = toArray(data?.LawSearch?.law || data?.law || data?.items);
-  const norm = v => String(v || '').replace(/\s/g, '');
-  const exact = rows.find(x => norm(x.법령명한글 || x.법령명_한글 || x.lawNm) === norm(name));
-  // 이름이 정확히 같은 법령만 사용 (다른 법령이 대신 표시되지 않도록)
+  const normalize = value => String(value || '').replace(/\\s/g, '');
+  const exact = rows.find(row => normalize(row.법령명한글 || row.법령명_한글 || row.lawNm) === normalize(name));
   if (!exact) throw new Error(`${name} 검색 결과가 없습니다.`);
   return {
     id: exact.법령ID || exact.법령id || exact.lawId,
@@ -44,10 +43,14 @@ function collect(node, keys) {
     const own = [item.항내용, item.호내용, item.목내용, item.내용, item.content]
       .flat(Infinity)
       .filter(Boolean)
-      .map(t => String(t).trim());
+      .map(value => String(value).trim());
     const children = keys.flatMap(key => collect(item[key], keys));
     return [...own, ...children];
   });
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
 }
 
 export function normalizeArticles(payload) {
@@ -56,42 +59,36 @@ export function normalizeArticles(payload) {
   let chapter = '장 구분 없음';
   const articles = [];
 
-  toArray(raw).forEach((a, i) => {
-    const main = [a.조문내용 || a.articleContent || ''].flat(Infinity).join('\n').trim();
+  toArray(raw).forEach((article, index) => {
+    const main = [article.조문내용 || article.articleContent || ''].flat(Infinity).join('\\n').trim();
 
-    // "전문"은 조문이 아니라 편·장·절 제목
-    if (a.조문여부 === '전문') {
-      const match = main.match(/제\s*\d+\s*장[^\n<]*/);
+    if (article.조문여부 === '전문') {
+      const match = main.match(/제\\s*\\d+\\s*장[^\\n<]*/);
       if (match) chapter = match[0].trim();
-      else if (/^\s*제\s*\d+\s*편/.test(main)) chapter = main.split(/[\n<]/)[0].trim();
+      else if (/^\\s*제\\s*\\d+\\s*편/.test(main)) chapter = main.split(/[\\n<]/)[0].trim();
       return;
     }
 
-    const number = String(a.조문번호 || a.articleNo || i + 1);
-    const branch = String(a.조문가지번호 || '');
-    const title = String(a.조문제목 || a.articleTitle || '').trim();
-    const sub = collect(a.항 || a.paragraphs, ['호', '목']);
+    const number = String(article.조문번호 || article.articleNo || index + 1);
+    const branch = String(article.조문가지번호 || '').trim();
+    const title = String(article.조문제목 || article.articleTitle || '').trim();
+    const sub = collect(article.항 || article.paragraphs, ['호', '목']);
 
-    // 조문내용 앞부분에 반복 포함된 "제○조(제목)" 표시는 화면 제목과 중복되므로 제거
+    // 조문내용에 중복 포함된 조문번호·제목을 본문에서 제거
     const headingPattern = new RegExp(
-      '^\\s*(?:<[^>]+>\\s*)*제\\s*' + number + '\\s*조' +
-      (branch ? '(?:\\s*의\\s*' + branch + ')?' : '') +
-      '\\s*(?:\\([^)]*\\))?\\s*'
-    );
-    const body = main.replace(headingPattern, '');
-
-    articles.push({')}\\s*조${branchPart}\\s*(?:\\([^)]*\\))?\\s*`,
-      'i'
+      '^\\\\s*(?:<[^>]+>\\\\s*)*제\\\\s*' + escapeRegExp(number) + '\\\\s*조' +
+      (branch ? '(?:\\\\s*의\\\\s*' + escapeRegExp(branch) + ')?' : '') +
+      '\\\\s*(?:\\\\([^)]*\\\\))?\\\\s*'
     );
     const body = main.replace(headingPattern, '');
 
     articles.push({
-      // 제○조의2가 제○조와 겹치지 않도록 구분
       id: number.padStart(6, '0') + (branch ? `-${branch}` : ''),
       number,
-      title: branch ? `[조의${branch}] ${title}` : title,
-      text: [body, ...sub].filter(Boolean).join('\n') || '조문 내용을 불러오지 못했습니다.',
-      changed: a.조문변경여부 === 'Y',
+      branch,
+      title,
+      text: [body, ...sub].filter(Boolean).join('\\n') || '조문 내용을 불러오지 못했습니다.',
+      changed: article.조문변경여부 === 'Y',
       chapter
     });
   });
