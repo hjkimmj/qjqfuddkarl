@@ -9,7 +9,7 @@
 - 장·조 목차 및 조문으로 이동
 - 브라우저 한국어 TTS, 음성 선택, 기기별 읽기 속도 저장
 - 형광펜 4색 및 선택 텍스트 저장
-- Supabase 로그인 기반 기기 간 형광펜 동기화
+- 사용자 ID별 로컬 메모 및 형광펜 저장 (비밀번호·회원가입 없음)
 - NanumSquare 300 / 400 / 700 / 800
 - GitHub Pages 자동 배포
 
@@ -38,22 +38,13 @@ wrangler deploy
 
 배포된 Worker 주소는 `https://law-study-api.<계정>.workers.dev` 형태입니다.
 
-## 3. Supabase 설정 (기기 간 동기화)
+## 3. 사용자 ID 및 데이터 저장
 
-1. [Supabase](https://supabase.com/)에서 프로젝트를 생성합니다.
-2. SQL Editor에서 `supabase/schema.sql`을 실행합니다.
-3. Project Settings → API에서 Project URL과 anon/public key를 확인합니다.
-4. GitHub 저장소 Settings → Secrets and variables → Actions에 아래 Repository secrets를 추가합니다.
-
-| Secret 이름 | 값 |
-|---|---|
-| `VITE_SUPABASE_URL` | Supabase Project URL |
-| `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `VITE_LAW_API_PROXY` | Cloudflare Worker URL |
-
-anon/public key는 공개 클라이언트 키입니다. 데이터 접근은 반드시 SQL의 RLS 정책으로 통제합니다. `service_role` 키는 절대 프런트엔드나 GitHub에 넣지 마세요.
-
-Supabase Authentication → URL Configuration에서 사이트 URL과 Redirect URLs에 GitHub Pages 주소를 추가하세요.
+- 로그인 창에서 이름 또는 ID를 입력하면 해당 브라우저에 저장된 개인 메모와 형광펜을 불러옵니다.
+- 비밀번호나 회원가입은 필요하지 않습니다.
+- ID는 본인 확인 수단이 아닙니다. 다른 사람이 같은 ID를 입력하면 같은 브라우저의 해당 프로필 데이터를 열 수 있습니다.
+- 데이터는 현재 브라우저의 LocalStorage에 저장됩니다. 브라우저 데이터 삭제·기기 변경 시 자동으로 복구되거나 동기화되지 않습니다.
+- 기기 간 동기화와 계정 소유권 보호가 필요하면 이메일 인증 등 본인 확인이 가능한 인증 방식을 사용해야 합니다.
 
 ## 4. GitHub Pages 배포
 
@@ -68,8 +59,8 @@ Supabase Authentication → URL Configuration에서 사이트 URL과 Redirect UR
 
 ## 5. 데이터 저장 정책
 
-- 로그인하지 않은 상태: 형광펜은 해당 브라우저의 LocalStorage에 저장됩니다.
-- 로그인한 상태: Supabase에 저장되어 동일 계정으로 로그인한 다른 기기에서 불러옵니다.
+- 사용자 ID별 메모와 형광펜은 해당 브라우저의 LocalStorage에 저장됩니다.
+- ID별 데이터는 브라우저 내부에서 구분되며, 클라우드 동기화는 제공하지 않습니다.
 - 음성 속도, 글자 크기, 글꼴 굵기는 각 기기의 LocalStorage에 저장됩니다.
 - 선택한 형광펜 문구가 개정 법령에서 사라지거나 조문 이동·분할·병합이 발생하면 자동으로 정확한 위치를 보장할 수 없습니다. 개정 후 표시를 재검토해야 합니다.
 
