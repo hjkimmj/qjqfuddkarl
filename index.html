@@ -39,7 +39,9 @@
 
         <section class="audio-panel" aria-label="음성 읽기">
           <div class="audio-main">
-            <button id="play-btn" class="play-button" aria-label="읽기 시작">▶</button>
+            <button id="play-btn" class="play-button" aria-label="선택한 조문부터 읽기">▶</button>
+            <label class="visually-hidden" for="start-article-select">낭독 시작 조문</label>
+            <select id="start-article-select" class="start-article-select" aria-label="낭독 시작 조문"><option value="">조문 불러오는 중</option></select>
             <div class="audio-copy">
               <strong id="audio-state">음성으로 읽기</strong>
               <span id="audio-detail">원하는 조문부터 읽을 수 있습니다.</span>
