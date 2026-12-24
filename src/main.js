@@ -71,6 +71,7 @@ function saveLocalArticleNote(lawKey, articleId, content) {
 async function syncLocalDataToCloud(user) {
   // 이전 이름 프로필 또는 게스트로 저장된 데이터를 로그인 계정으로 옮깁니다.
   const previousProfile = localStorage.getItem('law-study-profile') || 'guest';
+  setHighlightProfile(previousProfile);
   const localNotes = readLocalNotes(previousProfile);
   for (const law of LAWS) {
     const localRows = localHighlights(law.key);
@@ -384,7 +385,8 @@ function initAuth() {
       const user = session?.user || null;
       if (user?.id === currentUser?.id) return;
       try {
-        const shouldMigrate = Boolean(user && localStorage.getItem('law-study-profile') !== user.id);\n        await handleAuthenticatedUser(user, shouldMigrate);
+        const shouldMigrate = Boolean(user && localStorage.getItem('law-study-profile') !== user.id);
+        await handleAuthenticatedUser(user, shouldMigrate);
       } catch (error) {
         console.error(error);
         toast('계정 데이터 동기화에 실패했습니다: ' + error.message);
@@ -404,7 +406,9 @@ async function boot() {
   if (supabase) {
     try {
       const user = await getUser();
-      if (user) {\n        const shouldMigrate = localStorage.getItem('law-study-profile') !== user.id;\n        await handleAuthenticatedUser(user, shouldMigrate);\n      }
+      if (user) {\n        const shouldMigrate = localStorage.getItem('law-study-profile') !== user.id;
+        await handleAuthenticatedUser(user, shouldMigrate);
+      }
     } catch (error) {
       console.error('세션 확인 오류:', error);
     }
