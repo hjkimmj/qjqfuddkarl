@@ -2,7 +2,16 @@ import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const supabase = url && anon ? createClient(url, anon) : null;
+
+export const supabase = url && anon
+  ? createClient(url, anon, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    })
+  : null;
 
 export async function getUser() {
   if (!supabase) return null;
@@ -14,6 +23,13 @@ export async function getUser() {
 export async function signIn(email, password) {
   if (!supabase) throw new Error('Supabase 환경변수가 설정되지 않았습니다.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function signUp(email, password) {
+  if (!supabase) throw new Error('Supabase 환경변수가 설정되지 않았습니다.');
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw error;
   return data;
 }
@@ -69,7 +85,7 @@ export async function replaceArticleHighlights(lawKey, articleId, rows) {
   const records = (rows || []).map(row => ({
     user_id: user.id,
     law_key: lawKey,
-    article_id: articleId,
+    article_id: row.article_id,
     quote: row.quote,
     start: row.start,
     end: row.end,
