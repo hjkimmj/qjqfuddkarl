@@ -22,6 +22,13 @@ export function localHighlights(lawKey) {
   return readAll()[lawKey] || [];
 }
 
+export function replaceLocalHighlights(lawKey, rows) {
+  const all = readAll();
+  all[lawKey] = Array.isArray(rows) ? rows : [];
+  localStorage.setItem(storageKey(), JSON.stringify(all));
+  return all[lawKey];
+}
+
 export function storeLocalHighlight(lawKey, item) {
   const all = readAll();
   const rows = all[lawKey] || [];
