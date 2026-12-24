@@ -29,6 +29,17 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Validate Supabase configuration
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Supabase 환경변수가 없습니다. Repository Settings > Secrets and variables > Actions > Variables에 VITE_SUPABASE_URL 및 VITE_SUPABASE_ANON_KEY를 등록해 주세요."
+            exit 1
+          fi
+          echo "Supabase 환경변수 확인 완료 (값은 출력하지 않음)."
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+
       - name: Build
         run: npm run build
         env:
