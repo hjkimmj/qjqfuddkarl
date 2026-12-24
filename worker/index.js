@@ -54,7 +54,7 @@ export default {
     const referer =
       (env.LAW_REFERER || "").trim() ||
       request.headers.get("Referer") ||
-      "https://hjkimmj.github.io/qjqfuddkarl/";
+      "https://hjkimmj.github.io/";
 
     try {
       const upstream = await fetch(target.toString(), {
