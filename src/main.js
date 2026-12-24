@@ -2,7 +2,7 @@ import { LAWS, DEFAULT_LAW } from './config/laws.js';
 import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.js';
 import { localHighlights, paintText, setHighlightProfile, mergeHighlights, replaceLocalHighlights } from './services/highlight.js';
 import {
-  supabase, getUser, signIn, signOut, onAuthChange,
+  supabase, getUser, signIn, signUp, signOut, onAuthChange,
   loadHighlights, replaceArticleHighlights, loadArticleNotes, saveArticleNote, syncLocalHighlights
 } from './services/supabase.js';
 import { renderHeader } from './components/Header.js';
@@ -350,6 +350,38 @@ function initAuth() {
       toast('로그인 및 클라우드 동기화가 완료되었습니다.');
     } catch (error) {
       message.textContent = error.message || '로그인하지 못했습니다.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('#email-signup-btn')?.addEventListener('click', async () => {
+    const email = $('#email-input').value.trim();
+    const password = $('#password-input').value;
+    const message = $('#auth-message');
+    if (!email || !password) {
+      message.textContent = '이메일과 비밀번호를 입력해 주세요.';
+      return;
+    }
+    if (password.length < 8) {
+      message.textContent = '비밀번호는 8자 이상 입력해 주세요.';
+      return;
+    }
+    const button = $('#email-signup-btn');
+    button.disabled = true;
+    message.textContent = '회원가입 중…';
+    try {
+      const { user, session } = await signUp(email, password);
+      if (!session || !user) {
+        message.textContent = '가입은 처리됐지만 이메일 확인이 필요하도록 설정되어 있습니다. Supabase Authentication 설정에서 Confirm email을 끈 뒤 다시 시도해 주세요.';
+        return;
+      }
+      await handleAuthenticatedUser(user, true);
+      $('#password-input').value = '';
+      $('#auth-dialog').close();
+      toast('회원가입 및 클라우드 동기화가 완료되었습니다.');
+    } catch (error) {
+      message.textContent = error.message || '회원가입에 실패했습니다.';
     } finally {
       button.disabled = false;
     }
