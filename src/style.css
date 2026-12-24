@@ -138,3 +138,26 @@
   .start-article-select { flex: 0 1 125px; min-width: 95px; max-width: 150px; }
   .audio-copy { min-width: 0; }
 }
+
+
+/* 스크롤 중 형광펜·글자 크기 도구를 함께 고정 */
+.reader-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #fff;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  box-shadow: 0 3px 8px rgba(30, 30, 25, 0.06);
+}
+@media (max-width: 760px) {
+  .reader-toolbar {
+    top: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .reader-toolbar .toolbar-left,
+  .reader-toolbar .toolbar-right {
+    flex-wrap: wrap;
+  }
+}
