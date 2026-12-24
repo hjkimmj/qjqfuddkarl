@@ -1,9 +1,18 @@
 
 const KEY = 'law-study-highlights-v2';
+let activeProfile = localStorage.getItem('law-study-profile') || 'guest';
+
+export function setHighlightProfile(name) {
+  activeProfile = String(name || '').trim() || 'guest';
+}
+
+function storageKey() {
+  return activeProfile === 'guest' ? KEY : KEY + ':' + encodeURIComponent(activeProfile.toLocaleLowerCase());
+}
 
 function readAll() {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}');
+    return JSON.parse(localStorage.getItem(storageKey()) || '{}');
   } catch {
     return {};
   }
@@ -33,7 +42,7 @@ export function storeLocalHighlight(lawKey, item) {
   }
 
   all[lawKey] = rows;
-  localStorage.setItem(KEY, JSON.stringify(all));
+  localStorage.setItem(storageKey(), JSON.stringify(all));
   return rows;
 }
 
