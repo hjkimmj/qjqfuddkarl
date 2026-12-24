@@ -1,43 +1,42 @@
-const API_BASE = (import.meta.env.VITE_LAW_API_PROXY || '').trim().replace(/\\/+$/, '');
+const API_BASE = (import.meta.env.VITE_LAW_API_PROXY || '').trim().replace(/\/+$/, '');
 
 const toArray = value => (Array.isArray(value) ? value : value ? [value] : []);
 
 export async function searchLaw(name) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다. README의 Cloudflare Worker 설정을 완료해 주세요.');
-  const response = await fetch(`${API_BASE}/api/law/search?query=${encodeURIComponent(name)}`);
+  const response = await fetch(\`\${API_BASE}/api/law/search?query=\${encodeURIComponent(name)}\`);
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
-    throw new Error(`법령 검색 실패 (${response.status})${detail ? `: ${detail}` : ''}`);
+    throw new Error(\`법령 검색 실패 (\${response.status})\${detail ? \`: \${detail}\` : ''}\`);
   }
   if (!data) throw new Error('법령 검색 응답이 JSON 형식이 아닙니다.');
   const rows = toArray(data?.LawSearch?.law || data?.law || data?.items);
-  const normalize = value => String(value || '').replace(/\\s/g, '');
+  const normalize = value => String(value || '').replace(/\s/g, '');
   const exact = rows.find(row => normalize(row.법령명한글 || row.법령명_한글 || row.lawNm) === normalize(name));
-  if (!exact) throw new Error(`${name} 검색 결과가 없습니다.`);
+  if (!exact) throw new Error(\`\${name} 검색 결과가 없습니다.\`);
   return {
     id: exact.법령ID || exact.법령id || exact.lawId,
     mst: exact.법령일련번호 || exact.MST,
     name: exact.법령명한글 || exact.법령명_한글 || exact.lawNm || name,
     promulgation: exact.공포일자 || exact.공포일,
     effective: exact.시행일자 || exact.시행일,
-    link: `https://www.law.go.kr/법령/${encodeURIComponent(name)}`
+    link: \`https://www.law.go.kr/법령/\${encodeURIComponent(name)}\`
   };
 }
 
 export async function fetchLawDetail(mst) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다.');
-  const response = await fetch(`${API_BASE}/api/law/detail?id=${encodeURIComponent(mst)}`);
+  const response = await fetch(\`\${API_BASE}/api/law/detail?id=\${encodeURIComponent(mst)}\`);
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
-    throw new Error(`법령 본문 조회 실패 (${response.status})${detail ? `: ${detail}` : ''}`);
+    throw new Error(\`법령 본문 조회 실패 (\${response.status})\${detail ? \`: \${detail}\` : ''}\`);
   }
   if (!data) throw new Error('법령 본문 응답이 JSON 형식이 아닙니다.');
   return data;
 }
 
-// 항 → 호 → 목 순서로 내용을 모두 모음
 function collect(node, keys) {
   return toArray(node).flatMap(item => {
     const own = [item.항내용, item.호내용, item.목내용, item.내용, item.content]
@@ -50,7 +49,7 @@ function collect(node, keys) {
 }
 
 function escapeRegExp(value) {
-  return String(value).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
+  return String(value).replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
 }
 
 export function normalizeArticles(payload) {
@@ -60,12 +59,12 @@ export function normalizeArticles(payload) {
   const articles = [];
 
   toArray(raw).forEach((article, index) => {
-    const main = [article.조문내용 || article.articleContent || ''].flat(Infinity).join('\\n').trim();
+    const main = [article.조문내용 || article.articleContent || ''].flat(Infinity).join('\n').trim();
 
     if (article.조문여부 === '전문') {
-      const match = main.match(/제\\s*\\d+\\s*장[^\\n<]*/);
+      const match = main.match(/제\s*\d+\s*장[^\n<]*/);
       if (match) chapter = match[0].trim();
-      else if (/^\\s*제\\s*\\d+\\s*편/.test(main)) chapter = main.split(/[\\n<]/)[0].trim();
+      else if (/^\s*제\s*\d+\s*편/.test(main)) chapter = main.split(/[\n<]/)[0].trim();
       return;
     }
 
@@ -74,20 +73,19 @@ export function normalizeArticles(payload) {
     const title = String(article.조문제목 || article.articleTitle || '').trim();
     const sub = collect(article.항 || article.paragraphs, ['호', '목']);
 
-    // 조문내용에 중복 포함된 조문번호·제목을 본문에서 제거
     const headingPattern = new RegExp(
-      '^\\\\s*(?:<[^>]+>\\\\s*)*제\\\\s*' + escapeRegExp(number) + '\\\\s*조' +
-      (branch ? '(?:\\\\s*의\\\\s*' + escapeRegExp(branch) + ')?' : '') +
-      '\\\\s*(?:\\\\([^)]*\\\\))?\\\\s*'
+      '^\\s*(?:<[^>]+>\\s*)*제\\s*' + escapeRegExp(number) + '\\s*조' +
+      (branch ? '(?:\\s*의\\s*' + escapeRegExp(branch) + ')?' : '') +
+      '\\s*(?:\\([^)]*\\))?\\s*'
     );
     const body = main.replace(headingPattern, '');
 
     articles.push({
-      id: number.padStart(6, '0') + (branch ? `-${branch}` : ''),
+      id: number.padStart(6, '0') + (branch ? \`-\${branch}\` : ''),
       number,
       branch,
       title,
-      text: [body, ...sub].filter(Boolean).join('\\n') || '조문 내용을 불러오지 못했습니다.',
+      text: [body, ...sub].filter(Boolean).join('\n') || '조문 내용을 불러오지 못했습니다.',
       changed: article.조문변경여부 === 'Y',
       chapter
     });
