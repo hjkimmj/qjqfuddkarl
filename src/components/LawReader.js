@@ -100,9 +100,17 @@ ${articles.map(a => {
   const toolbarSignal = { signal: toolbarController.signal };
   let pendingSelection = null;
 
+  // iPad Safari may clear the live Selection when the toolbar is touched.
+  // Cache the latest valid article selection before that happens.
+  document.addEventListener('selectionchange', () => {
+    const selected = getSelectionInfo();
+    if (selected) pendingSelection = selected;
+  }, toolbarSignal);
+
   document.querySelectorAll('.reader-toolbar [data-color]').forEach(button => {
     button.addEventListener('pointerdown', () => {
-      pendingSelection = getSelectionInfo();
+      const selected = getSelectionInfo();
+      if (selected) pendingSelection = selected;
     }, toolbarSignal);
     button.addEventListener('click', async () => {
       const selected = getSelectionInfo() || pendingSelection;
@@ -121,7 +129,8 @@ ${articles.map(a => {
   const eraseButton = document.querySelector('.reader-toolbar [data-erase]');
   if (eraseButton) {
     eraseButton.addEventListener('pointerdown', () => {
-      pendingSelection = getSelectionInfo();
+      const selected = getSelectionInfo();
+      if (selected) pendingSelection = selected;
     }, toolbarSignal);
     eraseButton.addEventListener('click', async () => {
       const selected = getSelectionInfo() || pendingSelection;
