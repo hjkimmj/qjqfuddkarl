@@ -4,34 +4,34 @@ const toArray = value => (Array.isArray(value) ? value : value ? [value] : []);
 
 export async function searchLaw(name) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다. README의 Cloudflare Worker 설정을 완료해 주세요.');
-  const response = await fetch(\`\${API_BASE}/api/law/search?query=\${encodeURIComponent(name)}\`);
+  const response = await fetch(API_BASE + '/api/law/search?query=' + encodeURIComponent(name));
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
-    throw new Error(\`법령 검색 실패 (\${response.status})\${detail ? \`: \${detail}\` : ''}\`);
+    throw new Error('법령 검색 실패 (' + response.status + ')' + (detail ? ': ' + detail : ''));
   }
   if (!data) throw new Error('법령 검색 응답이 JSON 형식이 아닙니다.');
   const rows = toArray(data?.LawSearch?.law || data?.law || data?.items);
   const normalize = value => String(value || '').replace(/\s/g, '');
   const exact = rows.find(row => normalize(row.법령명한글 || row.법령명_한글 || row.lawNm) === normalize(name));
-  if (!exact) throw new Error(\`\${name} 검색 결과가 없습니다.\`);
+  if (!exact) throw new Error(name + ' 검색 결과가 없습니다.');
   return {
     id: exact.법령ID || exact.법령id || exact.lawId,
     mst: exact.법령일련번호 || exact.MST,
     name: exact.법령명한글 || exact.법령명_한글 || exact.lawNm || name,
     promulgation: exact.공포일자 || exact.공포일,
     effective: exact.시행일자 || exact.시행일,
-    link: \`https://www.law.go.kr/법령/\${encodeURIComponent(name)}\`
+    link: 'https://www.law.go.kr/법령/' + encodeURIComponent(name)
   };
 }
 
 export async function fetchLawDetail(mst) {
   if (!API_BASE) throw new Error('법령 API 중계 주소가 설정되지 않았습니다.');
-  const response = await fetch(\`\${API_BASE}/api/law/detail?id=\${encodeURIComponent(mst)}\`);
+  const response = await fetch(API_BASE + '/api/law/detail?id=' + encodeURIComponent(mst));
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
-    throw new Error(\`법령 본문 조회 실패 (\${response.status})\${detail ? \`: \${detail}\` : ''}\`);
+    throw new Error('법령 본문 조회 실패 (' + response.status + ')' + (detail ? ': ' + detail : ''));
   }
   if (!data) throw new Error('법령 본문 응답이 JSON 형식이 아닙니다.');
   return data;
@@ -49,7 +49,7 @@ function collect(node, keys) {
 }
 
 function escapeRegExp(value) {
-  return String(value).replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  return String(value).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
 }
 
 export function normalizeArticles(payload) {
@@ -81,7 +81,7 @@ export function normalizeArticles(payload) {
     const body = main.replace(headingPattern, '');
 
     articles.push({
-      id: number.padStart(6, '0') + (branch ? \`-\${branch}\` : ''),
+      id: number.padStart(6, '0') + (branch ? '-' + branch : ''),
       number,
       branch,
       title,
