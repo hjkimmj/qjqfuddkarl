@@ -58,7 +58,7 @@ export function removeLocalHighlight(lawKey, item) {
     )
   );
 
-  localStorage.setItem(KEY, JSON.stringify(all));
+  localStorage.setItem(storageKey(), JSON.stringify(all));
   return all[lawKey];
 }
 
@@ -85,7 +85,7 @@ export function removeLocalHighlightsInRange(
     return !(xStart < end && xEnd > start);
   });
 
-  localStorage.setItem(KEY, JSON.stringify(all));
+  localStorage.setItem(storageKey(), JSON.stringify(all));
   return all[lawKey];
 }
 
