@@ -49,12 +49,9 @@ export default {
       target.searchParams.set("MST", id);
     }
 
-    // Prefer an explicitly registered API domain; otherwise forward the actual
-    // browser page Referer. Never substitute the Worker URL unless neither exists.
-    const referer =
-      (env.LAW_REFERER || "").trim() ||
-      request.headers.get("Referer") ||
-      "https://hjkimmj.github.io/";
+    // Law.go.kr validates the registered caller domain. Send the Pages host
+    // consistently; the browser's path-level Referer is not needed here.
+    const referer = "https://hjkimmj.github.io/";
 
     try {
       const upstream = await fetch(target.toString(), {
