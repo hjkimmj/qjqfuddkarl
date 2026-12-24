@@ -40,6 +40,24 @@ function notesStorageKey() {
   return 'law-study-notes-v1:' + (profile ? encodeURIComponent(profile) : 'guest');
 }
 
+function migrateGuestDataToProfile(name) {
+  if (localStorage.getItem('law-study-profile-initialized')) return;
+  const profileKey = String(name).trim().toLocaleLowerCase();
+  const encoded = encodeURIComponent(profileKey);
+  const guestHighlights = 'law-study-highlights-v2';
+  const profileHighlights = guestHighlights + ':' + encoded;
+  const guestNotes = 'law-study-notes-v1:guest';
+  const profileNotes = 'law-study-notes-v1:' + encoded;
+
+  if (!localStorage.getItem(profileHighlights) && localStorage.getItem(guestHighlights)) {
+    localStorage.setItem(profileHighlights, localStorage.getItem(guestHighlights));
+  }
+  if (!localStorage.getItem(profileNotes) && localStorage.getItem(guestNotes)) {
+    localStorage.setItem(profileNotes, localStorage.getItem(guestNotes));
+  }
+  localStorage.setItem('law-study-profile-initialized', '1');
+}
+
 function readLocalNotes() {
   try {
     return JSON.parse(localStorage.getItem(notesStorageKey()) || '{}');
@@ -254,6 +272,7 @@ function initAuth() {
     button.disabled = true;
     message.textContent = '저장된 데이터를 불러오는 중…';
     try {
+      migrateGuestDataToProfile(name);
       localStorage.setItem('law-study-profile', name);
       setHighlightProfile(name);
       updateAuthUI(name);
