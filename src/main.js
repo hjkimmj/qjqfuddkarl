@@ -438,7 +438,8 @@ async function boot() {
   if (supabase) {
     try {
       const user = await getUser();
-      if (user) {\n        const shouldMigrate = localStorage.getItem('law-study-profile') !== user.id;
+      if (user) {
+        const shouldMigrate = localStorage.getItem('law-study-profile') !== user.id;
         await handleAuthenticatedUser(user, shouldMigrate);
       }
     } catch (error) {
