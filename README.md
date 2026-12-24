@@ -51,9 +51,8 @@ wrangler deploy
 1. GitHub에서 `law-study` 저장소를 생성합니다.
 2. 이 프로젝트 전체를 저장소에 업로드하고 기본 브랜치 이름을 `main`으로 둡니다.
 3. Settings → Pages → Build and deployment → Source에서 `GitHub Actions`를 선택합니다.
-4. 위 Repository secrets를 등록합니다.
-5. `main`에 push하면 Actions가 빌드 및 배포합니다.
-6. 주소는 `https://<GitHub사용자명>.github.io/law-study/`입니다.
+4. `main`에 push하면 Actions가 빌드 및 배포합니다.
+5. 주소는 `https://<GitHub사용자명>.github.io/law-study/`입니다.
 
 저장소 이름을 `law-study`가 아닌 다른 이름으로 만들면 `vite.config.js`의 base 경로를 저장소 이름에 맞게 수정해야 합니다.
 
