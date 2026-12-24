@@ -8,7 +8,7 @@ export function koreanVoices() {
 export function prepareSpeechText(value) {
   return String(value ?? '')
     // 법령의 <개정 ...> 표기 제거
-    .replace(/<\s*개정[^>]*>/giu, ' ')
+    .replace(/<\s*(?:개정|신설)[^>]*>/giu, ' ')
     // 괄호 안에 한자(확장 한자 포함)가 하나라도 있으면 괄호 구간 전체 제거
     .replace(/\([^()]*[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF][^()]*\)/gu, ' ')
     .replace(/[ \t]{2,}/g, ' ')
