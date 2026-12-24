@@ -27,13 +27,6 @@ export async function signIn(email, password) {
   return data;
 }
 
-export async function signUp(email, password) {
-  if (!supabase) throw new Error('Supabase 환경변수가 설정되지 않았습니다.');
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) throw error;
-  return data;
-}
-
 export async function signOut() {
   if (!supabase) return;
   const { error } = await supabase.auth.signOut();
