@@ -407,7 +407,7 @@ function initAuth() {
       const user = session?.user || null;
       if (user?.id === currentUser?.id) return;
       try {
-        await handleAuthenticatedUser(user, Boolean(user && event !== 'INITIAL_SESSION'));
+        const shouldMigrate = Boolean(user && localStorage.getItem('law-study-profile') !== user.id);\n        await handleAuthenticatedUser(user, shouldMigrate);
       } catch (error) {
         console.error(error);
         toast('계정 데이터 동기화에 실패했습니다: ' + error.message);
@@ -427,7 +427,7 @@ async function boot() {
   if (supabase) {
     try {
       const user = await getUser();
-      if (user) await handleAuthenticatedUser(user, false);
+      if (user) {\n        const shouldMigrate = localStorage.getItem('law-study-profile') !== user.id;\n        await handleAuthenticatedUser(user, shouldMigrate);\n      }
     } catch (error) {
       console.error('세션 확인 오류:', error);
     }
