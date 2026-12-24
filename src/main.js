@@ -1,6 +1,10 @@
 import { LAWS, DEFAULT_LAW } from './config/laws.js';
 import { searchLaw, fetchLawDetail, normalizeArticles } from './services/lawApi.js';
-import { localHighlights, paintText, setHighlightProfile } from './services/highlight.js';
+import { localHighlights, paintText, setHighlightProfile, mergeHighlights } from './services/highlight.js';
+import {
+  supabase, getUser, signIn, signUp, signOut, onAuthChange,
+  loadHighlights, replaceArticleHighlights, loadArticleNotes, saveArticleNote, syncLocalHighlights
+} from './services/supabase.js';
 import { renderHeader } from './components/Header.js';
 import { renderLaw } from './components/LawReader.js';
 import { renderToc } from './components/TableOfContents.js';
@@ -10,7 +14,9 @@ import './style.css';
 
 let activeLaw = localStorage.getItem('law-study-law') || DEFAULT_LAW;
 let articles = [];
-let currentProfile = localStorage.getItem('law-study-profile') || '';
+let currentUser = null;
+let cloudHighlights = [];
+let cloudNotes = {};
 
 const $ = selector => document.querySelector(selector);
 
@@ -26,48 +32,29 @@ function setActiveTab() {
   renderHeader(activeLaw, loadLaw);
 }
 
-function updateAuthUI(profile) {
-  currentProfile = String(profile || '').trim();
-  $('#login-btn').textContent = currentProfile ? 'ID: ' + currentProfile : '로그인';
-  $('#sync-status').textContent = currentProfile
-    ? '이 기기에 저장 · ' + currentProfile
+function updateAuthUI(user) {
+  currentUser = user || null;
+  $('#login-btn').textContent = currentUser ? '계정: ' + (currentUser.email || '로그인됨') : '로그인';
+  $('#sync-status').textContent = currentUser
+    ? '클라우드 동기화 · ' + currentUser.email
     : '로그인하지 않음 · 이 기기에 저장';
-  $('#logout-btn').style.display = currentProfile ? '' : 'none';
+  $('#logout-btn').style.display = currentUser ? '' : 'none';
 }
 
-function notesStorageKey() {
-  const profile = currentProfile.trim().toLocaleLowerCase();
-  return 'law-study-notes-v1:' + (profile ? encodeURIComponent(profile) : 'guest');
+function notesStorageKey(profileId = currentUser?.id || 'guest') {
+  return 'law-study-notes-v1:' + encodeURIComponent(String(profileId).toLocaleLowerCase());
 }
 
-function migrateGuestDataToProfile(name) {
-  if (localStorage.getItem('law-study-profile-initialized')) return;
-  const profileKey = String(name).trim().toLocaleLowerCase();
-  const encoded = encodeURIComponent(profileKey);
-  const guestHighlights = 'law-study-highlights-v2';
-  const profileHighlights = guestHighlights + ':' + encoded;
-  const guestNotes = 'law-study-notes-v1:guest';
-  const profileNotes = 'law-study-notes-v1:' + encoded;
-
-  if (!localStorage.getItem(profileHighlights) && localStorage.getItem(guestHighlights)) {
-    localStorage.setItem(profileHighlights, localStorage.getItem(guestHighlights));
-  }
-  if (!localStorage.getItem(profileNotes) && localStorage.getItem(guestNotes)) {
-    localStorage.setItem(profileNotes, localStorage.getItem(guestNotes));
-  }
-  localStorage.setItem('law-study-profile-initialized', '1');
-}
-
-function readLocalNotes() {
+function readLocalNotes(profileId = currentUser?.id || 'guest') {
   try {
-    return JSON.parse(localStorage.getItem(notesStorageKey()) || '{}');
+    return JSON.parse(localStorage.getItem(notesStorageKey(profileId)) || '{}');
   } catch {
     return {};
   }
 }
 
-function loadLocalArticleNotes(lawKey) {
-  return readLocalNotes()[lawKey] || {};
+function loadLocalArticleNotes(lawKey, profileId = currentUser?.id || 'guest') {
+  return readLocalNotes(profileId)[lawKey] || {};
 }
 
 function saveLocalArticleNote(lawKey, articleId, content) {
@@ -81,17 +68,98 @@ function saveLocalArticleNote(lawKey, articleId, content) {
   localStorage.setItem(notesStorageKey(), JSON.stringify(all));
 }
 
+async function syncLocalDataToCloud(user) {
+  // 이전 이름 프로필 또는 게스트로 저장된 데이터를 로그인 계정으로 옮깁니다.
+  const previousProfile = localStorage.getItem('law-study-profile') || 'guest';
+  const localNotes = readLocalNotes(previousProfile);
+  for (const law of LAWS) {
+    const localRows = localHighlights(law.key);
+    if (localRows.length) await syncLocalHighlights(law.key, localRows);
+
+    const remoteNotes = await loadArticleNotes(law.key);
+    const notes = localNotes[law.key] || {};
+    for (const [articleId, note] of Object.entries(notes)) {
+      const remote = remoteNotes[articleId];
+      if (!remote || new Date(note.updated_at || 0) > new Date(remote.updated_at || 0)) {
+        await saveArticleNote(law.key, articleId, note.content || '');
+      }
+    }
+  }
+  localStorage.setItem('law-study-profile', user.id);
+  setHighlightProfile(user.id);
+}
+
+async function loadCloudData(lawKey) {
+  if (!currentUser) {
+    cloudHighlights = [];
+    cloudNotes = {};
+    return;
+  }
+  const [highlights, notes] = await Promise.all([
+    loadHighlights(lawKey),
+    loadArticleNotes(lawKey)
+  ]);
+  cloudHighlights = highlights;
+  cloudNotes = notes;
+}
+
 async function renderCurrentLaw() {
-  const notes = loadLocalArticleNotes(activeLaw);
+  if (currentUser) {
+    try {
+      await loadCloudData(activeLaw);
+    } catch (error) {
+      console.error(error);
+      toast('클라우드 데이터를 불러오지 못했습니다. Supabase 설정과 RLS를 확인해 주세요.');
+    }
+  } else {
+    cloudHighlights = [];
+    cloudNotes = {};
+  }
+
+  const localNotes = loadLocalArticleNotes(activeLaw);
+  const notes = { ...cloudNotes, ...localNotes };
   renderLaw(
     articles,
     readArticle,
     activeLaw,
     notes,
-    async (articleId, content) => saveLocalArticleNote(activeLaw, articleId, content),
-    async () => refreshHighlights()
+    async (articleId, content) => {
+      saveLocalArticleNote(activeLaw, articleId, content);
+      if (currentUser) await saveArticleNote(activeLaw, articleId, content);
+    },
+    async articleId => {
+      if (!currentUser) {
+        toast('다른 기기와 동기화하려면 로그인해 주세요.');
+        return;
+      }
+      const rows = localHighlights(activeLaw).filter(row => String(row.article_id) === String(articleId));
+      await replaceArticleHighlights(activeLaw, articleId, rows);
+      cloudHighlights = await loadHighlights(activeLaw);
+      refreshHighlights();
+    }
   );
   refreshHighlights();
+}
+
+async function handleAuthenticatedUser(user, migrate = false) {
+  if (!user) {
+    updateAuthUI(null);
+    localStorage.removeItem('law-study-profile');
+    setHighlightProfile('guest');
+    cloudHighlights = [];
+    cloudNotes = {};
+    if (articles.length) await renderCurrentLaw();
+    return;
+  }
+
+  if (migrate) {
+    await syncLocalDataToCloud(user);
+  } else {
+    localStorage.setItem('law-study-profile', user.id);
+    setHighlightProfile(user.id);
+  }
+  updateAuthUI(user);
+  if (articles.length) await renderCurrentLaw();
 }
 
 async function loadLaw(key, force = false) {
@@ -112,7 +180,6 @@ async function loadLaw(key, force = false) {
     const cached = !force ? sessionStorage.getItem('law:' + key) : null;
     let meta;
     let payload;
-
     if (cached) {
       const parsed = JSON.parse(cached);
       meta = parsed.meta;
@@ -125,14 +192,11 @@ async function loadLaw(key, force = false) {
     }
 
     articles = normalizeArticles(payload);
-    if (!articles.length) {
-      throw new Error('법령 검색은 응답했지만 조문 본문을 찾지 못했습니다. 법제처 상세 API 응답 구조를 확인해야 합니다.');
-    }
+    if (!articles.length) throw new Error('법령 본문을 찾지 못했습니다. 법제처 상세 API 응답 구조를 확인해야 합니다.');
 
     $('#law-meta').textContent = '시행일 ' + formatDate(meta.effective) + ' · 공포일 ' + formatDate(meta.promulgation);
     $('#official-link').href = meta.link || 'https://www.law.go.kr/법령/' + encodeURIComponent(config.name);
     $('#updated-at').textContent = '마지막 확인 ' + new Date().toLocaleString('ko-KR');
-
     populateStartArticleSelect();
     await renderCurrentLaw();
     renderToc(articles, jumpToArticle);
@@ -179,7 +243,7 @@ function escapeText(value) {
 function refreshHighlights() {
   const container = $('#law-content');
   if (!container) return;
-  const rows = localHighlights(activeLaw);
+  const rows = mergeHighlights(localHighlights(activeLaw), cloudHighlights);
   paintText(container, rows, activeLaw);
   const count = $('#highlight-count');
   if (count) count.textContent = '형광펜 ' + rows.length + '개';
@@ -249,57 +313,106 @@ function initSettings() {
 
 function initAuth() {
   $('#login-btn')?.addEventListener('click', () => {
+    if (!supabase) {
+      toast('Supabase URL과 anon key 설정이 필요합니다.');
+      return;
+    }
     $('#auth-message').textContent = '';
-    $('#profile-input').value = currentProfile;
     $('#auth-dialog')?.showModal();
-    $('#profile-input')?.focus();
+    $('#email-input')?.focus();
   });
 
-  $('#profile-login-btn')?.addEventListener('click', async () => {
-    const input = $('#profile-input');
-    const name = input.value.trim().replace(/\s+/g, ' ');
+  $('#email-login-btn')?.addEventListener('click', async () => {
+    const email = $('#email-input').value.trim();
+    const password = $('#password-input').value;
     const message = $('#auth-message');
-    if (!name) {
-      message.textContent = '사용할 이름 또는 ID를 입력해 주세요.';
-      input.focus();
+    if (!email || !password) {
+      message.textContent = '이메일과 비밀번호를 입력해 주세요.';
       return;
     }
-    if (name.length > 32) {
-      message.textContent = 'ID는 32자 이내로 입력해 주세요.';
-      return;
-    }
-    const button = $('#profile-login-btn');
+    const button = $('#email-login-btn');
     button.disabled = true;
-    message.textContent = '저장된 데이터를 불러오는 중…';
+    message.textContent = '로그인 중…';
     try {
-      migrateGuestDataToProfile(name);
-      localStorage.setItem('law-study-profile', name);
-      setHighlightProfile(name);
-      updateAuthUI(name);
-      await renderCurrentLaw();
+      const { user } = await signIn(email, password);
+      await handleAuthenticatedUser(user, true);
+      $('#password-input').value = '';
       $('#auth-dialog').close();
-      toast(name + ' 프로필을 불러왔습니다.');
+      toast('로그인 및 클라우드 동기화가 완료되었습니다.');
     } catch (error) {
-      message.textContent = error.message || '프로필을 불러오지 못했습니다.';
+      message.textContent = error.message || '로그인하지 못했습니다.';
     } finally {
       button.disabled = false;
     }
   });
 
-  $('#profile-input')?.addEventListener('keydown', event => {
+  $('#signup-btn')?.addEventListener('click', async () => {
+    const email = $('#email-input').value.trim();
+    const password = $('#password-input').value;
+    const message = $('#auth-message');
+    if (!email || !password) {
+      message.textContent = '이메일과 비밀번호를 입력해 주세요.';
+      return;
+    }
+    if (password.length < 8) {
+      message.textContent = '비밀번호는 8자 이상으로 설정해 주세요.';
+      return;
+    }
+    const button = $('#signup-btn');
+    button.disabled = true;
+    message.textContent = '계정을 생성하고 있습니다…';
+    try {
+      const { user, session } = await signUp(email, password);
+      if (session && user) {
+        await handleAuthenticatedUser(user, true);
+        $('#auth-dialog').close();
+        toast('계정 생성 및 동기화가 완료되었습니다.');
+      } else {
+        message.textContent = '가입 요청이 완료되었습니다. 이메일 인증을 마친 뒤 로그인해 주세요.';
+      }
+    } catch (error) {
+      message.textContent = error.message || '계정을 생성하지 못했습니다.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('#password-input')?.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      $('#profile-login-btn')?.click();
+      $('#email-login-btn')?.click();
     }
   });
 
   $('#logout-btn')?.addEventListener('click', async () => {
-    localStorage.removeItem('law-study-profile');
-    setHighlightProfile('');
-    updateAuthUI('');
-    $('#settings-dialog')?.close();
-    await renderCurrentLaw();
-    toast('로그아웃되었습니다. 게스트 저장 모드로 전환했습니다.');
+    try {
+      await signOut();
+      $('#settings-dialog')?.close();
+      await handleAuthenticatedUser(null);
+      toast('로그아웃되었습니다.');
+    } catch (error) {
+      toast(error.message || '로그아웃하지 못했습니다.');
+    }
+  });
+
+  if (!supabase) {
+    $('#login-btn').disabled = true;
+    $('#login-btn').title = 'GitHub Actions에 Supabase 환경변수를 등록해야 합니다.';
+    $('#sync-status').textContent = 'Supabase 설정 필요';
+    return;
+  }
+
+  onAuthChange((event, session) => {
+    queueMicrotask(async () => {
+      const user = session?.user || null;
+      if (user?.id === currentUser?.id) return;
+      try {
+        await handleAuthenticatedUser(user, Boolean(user && event !== 'INITIAL_SESSION'));
+      } catch (error) {
+        console.error(error);
+        toast('계정 데이터 동기화에 실패했습니다: ' + error.message);
+      }
+    });
   });
 }
 
@@ -308,10 +421,17 @@ async function boot() {
   initSettings();
   initAuth();
   initAudio(startArticleId => currentReadableText(startArticleId));
-  currentProfile = localStorage.getItem('law-study-profile') || '';
-  setHighlightProfile(currentProfile);
-  updateAuthUI(currentProfile);
+  setHighlightProfile(localStorage.getItem('law-study-profile') || 'guest');
+  updateAuthUI(null);
   changeFontSize(0);
+  if (supabase) {
+    try {
+      const user = await getUser();
+      if (user) await handleAuthenticatedUser(user, false);
+    } catch (error) {
+      console.error('세션 확인 오류:', error);
+    }
+  }
   await loadLaw(activeLaw, true);
 
   if ($('#auto-refresh')?.checked) {
