@@ -7,8 +7,8 @@ export async function searchLaw(name) {
   const response = await fetch(API_BASE + '/api/law/search?query=' + encodeURIComponent(name));
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = data?.upstream || data?.error || data?.message;
-    throw new Error('법령 검색 실패 (' + response.status + ')' + (detail ? ': ' + detail : ''));
+    const detail = data?.upstream || data?.error || data?.message || data?.preview;
+    throw new Error('법령 검색 실패 (' + response.status + ')' + (detail ? ': ' + detail : '') + (data?.upstreamStatus ? ' [법제처 응답 ' + data.upstreamStatus + ']' : '') + (data?.contentType ? ' [응답 형식 ' + data.contentType + ']' : ''));
   }
   if (!data) throw new Error('법령 검색 응답이 JSON 형식이 아닙니다.');
   const rows = toArray(data?.LawSearch?.law || data?.law || data?.items);
@@ -31,7 +31,7 @@ export async function fetchLawDetail(mst) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.upstream || data?.error || data?.message;
-    throw new Error('법령 본문 조회 실패 (' + response.status + ')' + (detail ? ': ' + detail : ''));
+    throw new Error('법령 본문 조회 실패 (' + response.status + ')' + (detail ? ': ' + detail : '') + (data?.upstreamStatus ? ' [법제처 응답 ' + data.upstreamStatus + ']' : '') + (data?.contentType ? ' [응답 형식 ' + data.contentType + ']' : ''));
   }
   if (!data) throw new Error('법령 본문 응답이 JSON 형식이 아닙니다.');
   return data;
