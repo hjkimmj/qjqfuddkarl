@@ -56,14 +56,15 @@
           </div>
         </section>
 
-        <div class="reader-toolbar">
+        <div class="reader-toolbar" aria-label="형광펜 및 글자 도구">
           <div class="toolbar-left">
-            <span class="toolbar-label">표시 색상</span>
-            <button class="swatch active" data-color="yellow" title="노랑"></button>
-            <button class="swatch pink" data-color="pink" title="분홍"></button>
-            <button class="swatch blue" data-color="blue" title="파랑"></button>
-            <button class="swatch green" data-color="green" title="초록"></button>
-            <span class="toolbar-hint">문장을 드래그한 후 색상을 선택하세요</span>
+            <span class="toolbar-label">형광펜</span>
+            <button class="swatch active" data-color="yellow" title="노랑 표시" aria-label="노랑 표시"></button>
+            <button class="swatch pink" data-color="pink" title="분홍 표시" aria-label="분홍 표시"></button>
+            <button class="swatch blue" data-color="blue" title="파랑 표시" aria-label="파랑 표시"></button>
+            <button class="swatch green" data-color="green" title="초록 표시" aria-label="초록 표시"></button>
+            <button type="button" class="quiet-button erase-selection" data-erase title="드래그한 형광펜 지우기">지우개</button>
+            <span class="toolbar-hint">본문을 드래그한 뒤 표시 색상 또는 지우개를 누르세요</span>
           </div>
           <div class="toolbar-right">
             <button id="clear-selection" class="quiet-button">선택 해제</button>
