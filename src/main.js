@@ -326,7 +326,9 @@ function initAuth() {
       toast('Supabase URL과 anon key 설정이 필요합니다.');
       return;
     }
-    $('#auth-message').textContent = '';
+    $('#auth-message').textContent = supabase
+      ? ''
+      : '로그인 서비스 설정이 아직 완료되지 않았습니다. 관리자에게 Supabase 환경변수 설정을 요청해 주세요.';
     $('#auth-dialog')?.showModal();
     $('#email-input')?.focus();
   });
@@ -406,9 +408,10 @@ function initAuth() {
   });
 
   if (!supabase) {
-    $('#login-btn').disabled = true;
-    $('#login-btn').title = 'GitHub Actions에 Supabase 환경변수를 등록해야 합니다.';
-    $('#sync-status').textContent = 'Supabase 설정 필요';
+    // 인증 설정이 누락되어도 로그인 창은 열리게 하여 사용자가 원인을 확인할 수 있도록 합니다.
+    $('#login-btn').disabled = false;
+    $('#login-btn').title = '로그인 및 회원가입';
+    $('#sync-status').textContent = '계정 동기화 설정 필요';
     return;
   }
 
