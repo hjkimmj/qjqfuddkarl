@@ -18,15 +18,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
   }
 
   root.innerHTML = `
-    <div class="highlight-toolbar">
-      <span>드래그한 글자에 표시</span>
-      <button type="button" class="highlight-color yellow" data-color="yellow" title="노란색" aria-label="노란색"></button>
-      <button type="button" class="highlight-color green" data-color="green" title="초록색" aria-label="초록색"></button>
-      <button type="button" class="highlight-color pink" data-color="pink" title="분홍색" aria-label="분홍색"></button>
-      <button type="button" class="highlight-color blue" data-color="blue" title="파란색" aria-label="파란색"></button>
-      <button type="button" data-erase title="선택 영역 지우기">지우개</button>
-    </div>
-    ${articles.map(a => {
+${articles.map(a => {
       const note = notes[a.id]?.content || '';
       return `
         <section class="article-block" id="article-${escapeHtml(a.id)}" data-article-id="${escapeHtml(a.id)}">
@@ -100,7 +92,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
     return { article_id: article.dataset.articleId, start, end, quote };
   }
 
-  root.querySelectorAll('[data-color]').forEach(button => {
+  document.querySelectorAll('.reader-toolbar [data-color]').forEach(button => {
     button.addEventListener('pointerdown', event => event.preventDefault());
     button.addEventListener('click', async () => {
       const selected = getSelectionInfo();
@@ -115,7 +107,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
     });
   });
 
-  const eraseButton = root.querySelector('[data-erase]');
+  const eraseButton = document.querySelector('.reader-toolbar [data-erase]');
   eraseButton.addEventListener('pointerdown', event => event.preventDefault());
   eraseButton.addEventListener('click', async () => {
     const selected = getSelectionInfo();
