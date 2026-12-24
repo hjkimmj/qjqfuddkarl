@@ -302,6 +302,7 @@ function changeFontSize(delta) {
 
 function initSettings() {
   $('#settings-btn')?.addEventListener('click', () => $('#settings-dialog')?.showModal());
+  $('#settings-done')?.addEventListener('click', () => $('#settings-dialog')?.close());
   const weight = $('#font-weight');
   if (weight) {
     weight.value = localStorage.getItem('law-study-weight') || '400';
