@@ -99,12 +99,13 @@
     </dialog>
 
     <dialog id="auth-dialog" class="modal auth-modal">
-      <form method="dialog" class="modal-head"><div><span class="eyebrow">CLOUD SYNC</span><h2>계정 로그인</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
-      <p class="muted">로그인하면 메모와 형광펜 표시가 계정에 저장되어 다른 기기에서도 이어집니다.</p>
-      <label class="field-label" for="email-input">이메일</label><input id="email-input" class="text-input" type="email" autocomplete="username" placeholder="name@example.com" />
-      <label class="field-label" for="password-input">비밀번호</label><input id="password-input" class="text-input" type="password" autocomplete="current-password" placeholder="비밀번호" />
-      <div class="auth-actions"><button id="email-login-btn" class="primary-button" type="button">로그인</button></div>
+      <form method="dialog" class="modal-head"><div><span class="eyebrow">PERSONAL PROFILE</span><h2>사용자 ID 입력</h2></div><button class="icon-button" aria-label="닫기">×</button></form>
+      <p class="muted">이름 또는 원하는 ID를 입력하면 이 기기에 저장된 메모와 형광펜을 불러옵니다.</p>
+      <label class="field-label" for="profile-input">사용자 ID</label>
+      <input id="profile-input" class="text-input" type="text" maxlength="32" autocomplete="username" placeholder="사용할 이름 또는 ID" />
+      <div class="auth-actions"><button id="profile-login-btn" class="primary-button" type="button">불러오기</button></div>
       <p id="auth-message" class="small muted"></p>
+      <p class="small muted">이 방식은 비밀번호 인증이 아니므로 같은 ID를 아는 사람은 같은 기기 프로필을 사용할 수 있습니다. 데이터는 현재 브라우저에만 저장되며 다른 기기와 자동 동기화되지 않습니다.</p>
     </dialog>
     <div id="toast" class="toast" role="status"></div>
   </div>
