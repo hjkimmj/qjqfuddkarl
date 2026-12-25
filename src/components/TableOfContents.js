@@ -52,7 +52,7 @@ function readRawStructureMap() {
 
     toArray(raw).forEach(item => {
       if (item?.조문여부 === '전문') {
-        const headingText = String(item.조문내용 || item.articleContent || '')
+        const headingText = [item.조문내용 || item.articleContent || ''].flat(Infinity).join('\n')
           .replace(/<[^>]*>/g, ' ')
           .replace(/&nbsp;/gi, ' ')
           .replace(/\s+/g, ' ')
