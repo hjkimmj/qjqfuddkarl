@@ -47,7 +47,7 @@ export function renderToc(articles, onSelect) {
     }).join('');
 
     return '<section class="toc-chapter-group">' +
-      '<button type="button" class="toc-group-toggle toc-chapter-toggle' + (/^제\\s*\\d+\\s*장/.test(chapter.title) ? ' toc-chapter-toggle-sub' : '') + '" data-toc-toggle="' + chapterId + '" aria-expanded="false">' +
+      '<button type="button" class="toc-group-toggle toc-chapter-toggle' + (/^제\s*\d+\s*장/.test(chapter.title) ? ' toc-chapter-toggle-sub' : '') + '" data-toc-toggle="' + chapterId + '" aria-expanded="false">' +
       '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
       '<span class="toc-group-title">' + escapeText(chapter.title) + '</span>' +
       '<span class="toc-group-count">' + escapeText(articleRange(chapter.articles.concat(...chapter.sections.map(section => section.articles)))) + '</span></button>' +
