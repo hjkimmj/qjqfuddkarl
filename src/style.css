@@ -270,3 +270,33 @@
 .toc-chapter-toggle-sub {
   padding-left: 17px;
 }
+
+
+/* 목차 계층: 편 → 장 → 절 → 조문 */
+.toc-part-group,
+.toc-chapter-group,
+.toc-section-group { border-bottom: 1px solid #e9e7e0; }
+.toc-part-toggle {
+  padding: 14px 7px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #8c7957;
+}
+.toc-chapter-toggle {
+  padding: 11px 7px 9px 17px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.toc-section-toggle {
+  padding: 9px 7px 7px 29px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #777166;
+}
+.toc-part-content { padding-left: 0; }
+.toc-chapter-content { padding-left: 5px; }
+.toc-section-content { padding-left: 5px; }
+.toc-part-content > .toc-item { padding-left: 24px; }
+.toc-chapter-content > .toc-item { padding-left: 35px; }
+.toc-section-content > .toc-item { padding-left: 46px; }
+.toc-group-content[hidden] { display: none; }
