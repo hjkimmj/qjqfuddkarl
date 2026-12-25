@@ -10,7 +10,7 @@ export function prepareSpeechText(value) {
     // 법령의 <개정 ...> 표기 제거
     .replace(/<\s*(?:개정|신설)[^>]*>/giu, ' ')
     // 동그라미 숫자는 숫자만 남겨 조문 내 항·호의 순서를 보존
-    .replace(/[①-⑳]/gu, char => String.fromCharCode(char.charCodeAt(0) - 9311))
+    .replace(/[①-⑳]/gu, char => String('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(char) + 1))
     // 아래아 및 장식·목록 기호는 음성 읽기에서 제외
     .replace(/[ㆍ·•※○●◯◎□■▢◆◇★☆▶▷►◀◁→←↑↓⇒⇐]/gu, ' ')
     // 인용·괄호 기호는 내용만 읽도록 기호 자체를 제거
