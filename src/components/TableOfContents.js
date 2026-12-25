@@ -83,10 +83,18 @@ function articleRange(items) {
   return first === last ? '제' + first + '조' : '제' + first + '조~제' + last + '조';
 }
 
+function articleDisplayLabel(article) {
+  const number = articleLabel(article).split(' (')[0];
+  const title = String(
+    article.title || article.articleTitle || article.조문제목 || article.titleText || ''
+  ).trim();
+  return number + (title ? ' (' + title + ')' : '');
+}
+
 function renderArticles(items) {
   return items.map(article =>
     '<button class="toc-item" data-article="' + escapeAttr(article.id) + '">' +
-    '<span class="toc-number">' + escapeText(articleLabel(article)) + '</span></button>'
+    '<span class="toc-number">' + escapeText(articleDisplayLabel(article)) + '</span></button>'
   ).join('');
 }
 
