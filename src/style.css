@@ -182,3 +182,36 @@
     padding-right: 12px;
   }
 }
+
+
+/* 본문 내 법령 편·장·절·관 표제 */
+.law-structure-heading {
+  color: #8c7957;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  text-align: center;
+  scroll-margin-top: 130px;
+}
+.law-chapter-heading {
+  margin: 42px 0 12px;
+  padding: 18px 12px 14px;
+  border-top: 2px solid #d8d0c1;
+  border-bottom: 1px solid #e9e4da;
+  font-size: 20px;
+}
+.law-section-heading {
+  margin: 28px 22px 8px;
+  padding: 10px 8px;
+  background: #f0eee8;
+  border-radius: 4px;
+  font-size: 16px;
+}
+.law-subsection-heading {
+  margin: 20px 22px 6px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .law-chapter-heading { margin-top: 30px; font-size: 18px; }
+  .law-section-heading { margin-left: 7px; margin-right: 7px; font-size: 15px; }
+  .law-subsection-heading { margin-left: 7px; margin-right: 7px; }
+}
