@@ -73,25 +73,55 @@ export function removeLocalHighlightsInRange(
   lawKey,
   articleId,
   start,
-  end
+  end,
+  sourceText = ''
 ) {
   const all = readAll();
+  const nextRows = [];
 
-  all[lawKey] = (all[lawKey] || []).filter(x => {
-    if (String(x.article_id) !== String(articleId)) return true;
+  (all[lawKey] || []).forEach(x => {
+    if (String(x.article_id) !== String(articleId)) {
+      nextRows.push(x);
+      return;
+    }
 
     const xStart = Number(x.start);
     const xEnd = Number(x.end);
-
-    // 기존 형광펜 데이터는 quote 기준으로 처리
-    if (!Number.isFinite(xStart) || !Number.isFinite(xEnd)) {
-      return true;
+    if (!Number.isFinite(xStart) || !Number.isFinite(xEnd) || xEnd <= xStart) {
+      // 위치 정보가 없는 구버전 데이터는 안전하게 보존합니다.
+      nextRows.push(x);
+      return;
     }
 
-    // 선택한 범위와 겹치는 형광펜을 제거
-    return !(xStart < end && xEnd > start);
+    // 선택 범위와 겹치지 않는 형광펜은 그대로 둡니다.
+    if (!(xStart < end && xEnd > start)) {
+      nextRows.push(x);
+      return;
+    }
+
+    const text = String(sourceText || '');
+    const quote = String(x.quote || '');
+    const leftEnd = Math.min(start, xEnd);
+    const rightStart = Math.max(end, xStart);
+
+    // 선택 범위 왼쪽에 남는 부분
+    if (xStart < leftEnd) {
+      const leftQuote = text
+        ? text.slice(xStart, leftEnd)
+        : quote.slice(0, leftEnd - xStart);
+      if (leftQuote) nextRows.push({ ...x, end: leftEnd, quote: leftQuote });
+    }
+
+    // 선택 범위 오른쪽에 남는 부분
+    if (rightStart < xEnd) {
+      const rightQuote = text
+        ? text.slice(rightStart, xEnd)
+        : quote.slice(rightStart - xStart, xEnd - xStart);
+      if (rightQuote) nextRows.push({ ...x, start: rightStart, quote: rightQuote });
+    }
   });
 
+  all[lawKey] = nextRows;
   localStorage.setItem(storageKey(), JSON.stringify(all));
   return all[lawKey];
 }
