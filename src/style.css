@@ -262,3 +262,19 @@
 .toc-section-articles .toc-item { padding-left: 30px; }
 .toc-chapter-content[hidden],
 .toc-section-articles[hidden] { display: none; }
+
+
+/* 목차 계층 들여쓰기 및 조문 제목 글꼴 */
+.toc-chapter-content > .toc-item {
+  padding-left: 30px;
+}
+.toc-chapter-content > .toc-section-group {
+  margin-left: 18px;
+}
+.toc-section-articles .toc-item {
+  padding-left: 30px;
+}
+.toc-item .toc-number {
+  font-weight: 300;
+  margin-bottom: 0;
+}
