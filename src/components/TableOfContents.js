@@ -38,11 +38,11 @@ export function renderToc(articles, onSelect) {
     const sectionMarkup = chapter.sections.map(section => {
       const sectionId = 'toc-section-' + groupIndex++;
       return '<div class="toc-section-group">' +
-        '<button type="button" class="toc-group-toggle toc-section-toggle" data-toc-toggle="' + sectionId + '" aria-expanded="true">' +
+        '<button type="button" class="toc-group-toggle toc-section-toggle" data-toc-toggle="' + sectionId + '" aria-expanded="false">' +
         '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
         '<span class="toc-group-title">' + escapeText(section.title) + '</span>' +
-        '<span class="toc-group-count">' + section.articles.length + '</span></button>' +
-        '<div class="toc-section-articles" id="' + sectionId + '">' +
+        '<span class="toc-group-count">' + escapeText(articleRange(section.articles)) + '</span></button>' +
+        '<div class="toc-section-articles" id="' + sectionId + '" hidden>' +
         renderArticles(section.articles) + '</div></div>';
     }).join('');
 
@@ -50,9 +50,9 @@ export function renderToc(articles, onSelect) {
       '<button type="button" class="toc-group-toggle toc-chapter-toggle" data-toc-toggle="' + chapterId + '" aria-expanded="true">' +
       '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
       '<span class="toc-group-title">' + escapeText(chapter.title) + '</span>' +
-      '<span class="toc-group-count">' + total + '</span></button>' +
+      '<span class="toc-group-count">' + escapeText(articleRange(chapter.articles.concat(...chapter.sections.map(section => section.articles)))) + '</span></button>' +
       '<div class="toc-chapter-content" id="' + chapterId + '">' +
-      renderArticles(chapter.articles) + sectionMarkup + '</div></section>';
+      (chapter.articles.length ? '<div class="toc-section-articles" hidden>' + renderArticles(chapter.articles) + '</div>' : '') + sectionMarkup + '</div></section>';
   }).join('') || '<p class="muted small">검색 결과가 없습니다.</p>';
 
   list.querySelectorAll('[data-article]').forEach(button => {
@@ -68,6 +68,19 @@ export function renderToc(articles, onSelect) {
       target.hidden = expanded;
     });
   });
+}
+
+function articleRange(items) {
+  const numbers = items.map(article => {
+    const label = articleLabel(article);
+    const match = String(label).match(/제\s*(\d+)\s*조/);
+    return match ? Number(match[1]) : null;
+  }).filter(Number.isFinite).sort((a, b) => a - b);
+
+  if (!numbers.length) return '조문 범위 미상';
+  const first = numbers[0];
+  const last = numbers[numbers.length - 1];
+  return first === last ? '제' + first + '조' : '제' + first + '조~제' + last + '조';
 }
 
 function renderArticles(items) {
