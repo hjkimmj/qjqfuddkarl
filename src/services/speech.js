@@ -9,6 +9,12 @@ export function prepareSpeechText(value) {
   return String(value ?? '')
     // 법령의 <개정 ...> 표기 제거
     .replace(/<\s*(?:개정|신설)[^>]*>/giu, ' ')
+    // 동그라미 숫자는 숫자만 남겨 조문 내 항·호의 순서를 보존
+    .replace(/[①-⑳]/gu, char => String.fromCharCode(char.charCodeAt(0) - 9311))
+    // 아래아 및 장식·목록 기호는 음성 읽기에서 제외
+    .replace(/[ㆍ·•※○●◯◎□■▢◆◇★☆▶▷►◀◁→←↑↓⇒⇐]/gu, ' ')
+    // 인용·괄호 기호는 내용만 읽도록 기호 자체를 제거
+    .replace(/[「」『』〈〉《》〔〕［］【】{}()]/gu, ' ')
     // 괄호 안에 한자(확장 한자 포함)가 하나라도 있으면 괄호 구간 전체 제거
     .replace(/\([^()]*[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF][^()]*\)/gu, ' ')
     .replace(/[ \t]{2,}/g, ' ')
