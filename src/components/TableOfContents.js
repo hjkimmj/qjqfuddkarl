@@ -52,7 +52,15 @@ export function renderToc(articles, onSelect) {
       '<span class="toc-group-title">' + escapeText(chapter.title) + '</span>' +
       '<span class="toc-group-count">' + escapeText(articleRange(chapter.articles.concat(...chapter.sections.map(section => section.articles)))) + '</span></button>' +
       '<div class="toc-chapter-content" id="' + chapterId + '">' +
-      (chapter.articles.length ? '<div class="toc-section-articles" hidden>' + renderArticles(chapter.articles) + '</div>' : '') + sectionMarkup + '</div></section>';
+      (chapter.articles.length ? (function () {
+        const directId = 'toc-section-' + groupIndex++;
+        return '<div class="toc-section-group">' +
+          '<button type="button" class="toc-group-toggle toc-section-toggle" data-toc-toggle="' + directId + '" aria-expanded="false">' +
+          '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
+          '<span class="toc-group-title">그 밖의 조문</span>' +
+          '<span class="toc-group-count">' + escapeText(articleRange(chapter.articles)) + '</span></button>' +
+          '<div class="toc-section-articles" id="' + directId + '" hidden>' + renderArticles(chapter.articles) + '</div></div>';
+      })() : '') + sectionMarkup + '</div></section>';
   }).join('') || '<p class="muted small">검색 결과가 없습니다.</p>';
 
   list.querySelectorAll('[data-article]').forEach(button => {
