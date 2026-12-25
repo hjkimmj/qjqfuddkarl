@@ -56,15 +56,40 @@ export function normalizeArticles(payload) {
   const root = payload?.법령 || payload?.Law || payload?.law || payload;
   const raw = root?.조문?.조문단위 || root?.조문단위 || root?.조문 || root?.articles;
   let chapter = '장 구분 없음';
+  let chapterTitle = '';
+  let sectionTitle = '';
+  let subsectionTitle = '';
   const articles = [];
 
   toArray(raw).forEach((article, index) => {
     const main = [article.조문내용 || article.articleContent || ''].flat(Infinity).join('\n').trim();
 
     if (article.조문여부 === '전문') {
-      const match = main.match(/제\s*\d+\s*장[^\n<]*/);
-      if (match) chapter = match[0].trim();
-      else if (/^\s*제\s*\d+\s*편/.test(main)) chapter = main.split(/[\n<]/)[0].trim();
+      const headingText = main
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const heading = headingText.match(/제\s*\d+\s*(?:편|장|절|관)\s*[^\n]*/);
+      if (heading) {
+        const value = heading[0].trim();
+        if (/제\s*\d+\s*편/.test(value)) {
+          chapterTitle = value;
+          chapter = value;
+          sectionTitle = '';
+          subsectionTitle = '';
+        } else if (/제\s*\d+\s*장/.test(value)) {
+          chapterTitle = value;
+          chapter = value;
+          sectionTitle = '';
+          subsectionTitle = '';
+        } else if (/제\s*\d+\s*절/.test(value)) {
+          sectionTitle = value;
+          subsectionTitle = '';
+        } else if (/제\s*\d+\s*관/.test(value)) {
+          subsectionTitle = value;
+        }
+      }
       return;
     }
 
@@ -87,7 +112,10 @@ export function normalizeArticles(payload) {
       title,
       text: [body, ...sub].filter(Boolean).join('\n') || '조문 내용을 불러오지 못했습니다.',
       changed: article.조문변경여부 === 'Y',
-      chapter
+      chapter,
+      chapterTitle,
+      sectionTitle,
+      subsectionTitle
     });
   });
 
