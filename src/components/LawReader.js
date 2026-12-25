@@ -19,10 +19,25 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
     return;
   }
 
-  root.innerHTML = `
-${articles.map(a => {
+  let previousChapterTitle = '';
+  let previousSectionTitle = '';
+  let previousSubsectionTitle = '';
+  const articleMarkup = articles.map(a => {
       const note = notes[a.id]?.content || '';
-      return `
+      let structureMarkup = '';
+      if (a.chapterTitle && a.chapterTitle !== previousChapterTitle) {
+        structureMarkup += `<div class="law-structure-heading law-chapter-heading">${escapeHtml(a.chapterTitle)}</div>`;
+      }
+      if (a.sectionTitle && a.sectionTitle !== previousSectionTitle) {
+        structureMarkup += `<div class="law-structure-heading law-section-heading">${escapeHtml(a.sectionTitle)}</div>`;
+      }
+      if (a.subsectionTitle && a.subsectionTitle !== previousSubsectionTitle) {
+        structureMarkup += `<div class="law-structure-heading law-subsection-heading">${escapeHtml(a.subsectionTitle)}</div>`;
+      }
+      previousChapterTitle = a.chapterTitle || '';
+      previousSectionTitle = a.sectionTitle || '';
+      previousSubsectionTitle = a.subsectionTitle || '';
+      return structureMarkup + `
         <section class="article-block" id="article-${escapeHtml(a.id)}" data-article-id="${escapeHtml(a.id)}">
           <div class="article-heading">
             <h2>${escapeHtml(articleLabel(a))}</h2>
@@ -38,8 +53,8 @@ ${articles.map(a => {
             </div>
           </details>
         </section>`;
-    }).join('')}
-  `;
+    });
+  root.innerHTML = articleMarkup.join('');
 
   root.querySelectorAll('[data-read]').forEach(button => {
     button.addEventListener('click', () => onPlay(button.dataset.read));
@@ -139,7 +154,16 @@ ${articles.map(a => {
         alert('삭제할 형광펜 영역의 글자를 드래그해 선택해 주세요.');
         return;
       }
-      removeLocalHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end);
+      const article = root.querySelector(`[data-article-id="${CSS.escape(String(selected.article_id))}"]`);
+      const textNode = article?.querySelector('.article-text');
+      const sourceText = textNode?.dataset.raw ?? textNode?.textContent ?? '';
+      removeLocalHighlightsInRange(
+        lawKey,
+        selected.article_id,
+        selected.start,
+        selected.end,
+        sourceText
+      );
       refreshHighlights();
       try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
       window.getSelection()?.removeAllRanges();
