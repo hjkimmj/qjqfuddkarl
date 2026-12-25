@@ -47,11 +47,11 @@ export function renderToc(articles, onSelect) {
     }).join('');
 
     return '<section class="toc-chapter-group">' +
-      '<button type="button" class="toc-group-toggle toc-chapter-toggle" data-toc-toggle="' + chapterId + '" aria-expanded="true">' +
+      '<button type="button" class="toc-group-toggle toc-chapter-toggle" data-toc-toggle="' + chapterId + '" aria-expanded="false">' +
       '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
       '<span class="toc-group-title">' + escapeText(chapter.title) + '</span>' +
       '<span class="toc-group-count">' + escapeText(articleRange(chapter.articles.concat(...chapter.sections.map(section => section.articles)))) + '</span></button>' +
-      '<div class="toc-chapter-content" id="' + chapterId + '">' +
+      '<div class="toc-chapter-content" id="' + chapterId + '" hidden>' +
       renderArticles(chapter.articles) + sectionMarkup + '</div></section>';
   }).join('') || '<p class="muted small">검색 결과가 없습니다.</p>';
 
@@ -86,11 +86,7 @@ function articleRange(items) {
 function renderArticles(items) {
   return items.map(article =>
     '<button class="toc-item" data-article="' + escapeAttr(article.id) + '">' +
-    '<span class="toc-number">' + escapeText(articleLabel(article)) + '</span>' +
-    '<span class="toc-preview">' +
-    escapeText(article.text.slice(0, 48).replace(/\\s+/g, ' ')) +
-    (article.text.length > 48 ? '…' : '') +
-    '</span></button>'
+    '<span class="toc-number">' + escapeText(articleLabel(article)) + '</span></button>'
   ).join('');
 }
 
