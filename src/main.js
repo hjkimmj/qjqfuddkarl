@@ -450,7 +450,7 @@ async function boot() {
       console.error('세션 확인 오류:', error);
     }
   }
-  await loadLaw(activeLaw, true);
+  await loadLaw(activeLaw);
 
   if ($('#auto-refresh')?.checked) {
     window.setInterval(() => {
