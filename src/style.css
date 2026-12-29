@@ -359,3 +359,12 @@
 .article-text mark.hl-green {
   background-color: rgba(209, 231, 192, 0.7);
 }
+
+
+/* 조문 제목 형광펜: 본문 형광펜과 독립된 표시 스타일 */
+.article-heading h2 { user-select: text; -webkit-user-select: text; }
+.article-heading h2 .title-hl { color: inherit; border-radius: 2px; padding: 1px 0; }
+.article-heading h2 .title-hl-yellow { background-color: rgba(255, 239, 143, .7); }
+.article-heading h2 .title-hl-pink { background-color: rgba(252, 197, 197, .7); }
+.article-heading h2 .title-hl-blue { background-color: rgba(193, 216, 230, .7); }
+.article-heading h2 .title-hl-green { background-color: rgba(209, 231, 192, .7); }
