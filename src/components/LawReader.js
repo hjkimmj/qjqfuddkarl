@@ -7,6 +7,7 @@ import {
 } from '../services/highlight.js';
 
 import { articleLabel } from '../utils/text.js';
+import { localTitleHighlights, storeTitleHighlight, removeTitleHighlightsInRange, paintTitleHighlights } from '../services/titleHighlight.js';
 
 let toolbarController = null;
 
@@ -82,6 +83,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
 
   function refreshHighlights() {
     paintText(root, localHighlights(lawKey), lawKey);
+    paintTitleHighlights(root, localTitleHighlights(lawKey), lawKey);
   }
   refreshHighlights();
 
@@ -94,19 +96,24 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
       : range.commonAncestorContainer.parentElement?.closest('[data-article-id]');
     if (!article || !root.contains(article)) return null;
     const paragraph = article.querySelector('.article-text');
-    if (!paragraph || !paragraph.contains(range.startContainer) || !paragraph.contains(range.endContainer)) return null;
+    const heading = article.querySelector('.article-heading h2');
+    const target = paragraph && paragraph.contains(range.startContainer) && paragraph.contains(range.endContainer)
+      ? paragraph
+      : heading && heading.contains(range.startContainer) && heading.contains(range.endContainer)
+        ? heading : null;
+    if (!target) return null;
 
     const beforeStart = range.cloneRange();
-    beforeStart.selectNodeContents(paragraph);
+    beforeStart.selectNodeContents(target);
     beforeStart.setEnd(range.startContainer, range.startOffset);
     const beforeEnd = range.cloneRange();
-    beforeEnd.selectNodeContents(paragraph);
+    beforeEnd.selectNodeContents(target);
     beforeEnd.setEnd(range.endContainer, range.endOffset);
     const start = beforeStart.toString().length;
     const end = beforeEnd.toString().length;
     const quote = range.toString();
     if (!quote.trim() || end <= start) return null;
-    return { article_id: article.dataset.articleId, start, end, quote };
+    return { article_id: article.dataset.articleId, start, end, quote, target: target === heading ? 'title' : 'body' };
   }
 
   // 법령을 다시 렌더링할 때 이전 도구 이벤트를 제거해 중복 실행을 방지합니다.
@@ -134,9 +141,16 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
         alert('먼저 법령 본문에서 글자를 드래그해 선택해 주세요.');
         return;
       }
-      storeLocalHighlight(lawKey, { ...selected, color: button.dataset.color });
+      if (selected.target === 'title') {
+        storeTitleHighlight(lawKey, { ...selected, color: button.dataset.color });
+      } else {
+        const { target, ...bodySelection } = selected;
+        storeLocalHighlight(lawKey, { ...bodySelection, color: button.dataset.color });
+      }
       refreshHighlights();
-      try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      if (selected.target !== 'title') {
+        try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      }
       window.getSelection()?.removeAllRanges();
     }, toolbarSignal);
   });
@@ -155,17 +169,19 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
         return;
       }
       const article = root.querySelector(`[data-article-id="${CSS.escape(String(selected.article_id))}"]`);
-      const textNode = article?.querySelector('.article-text');
-      const sourceText = textNode?.dataset.raw ?? textNode?.textContent ?? '';
-      removeLocalHighlightsInRange(
-        lawKey,
-        selected.article_id,
-        selected.start,
-        selected.end,
-        sourceText
-      );
+      if (selected.target === 'title') {
+        const heading = article?.querySelector('.article-heading h2');
+        const sourceText = heading?.dataset.raw ?? heading?.textContent ?? '';
+        removeTitleHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end, sourceText);
+      } else {
+        const textNode = article?.querySelector('.article-text');
+        const sourceText = textNode?.dataset.raw ?? textNode?.textContent ?? '';
+        removeLocalHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end, sourceText);
+      }
       refreshHighlights();
-      try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      if (selected.target !== 'title') {
+        try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      }
       window.getSelection()?.removeAllRanges();
     }, toolbarSignal);
   }
