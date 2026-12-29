@@ -300,3 +300,34 @@
 .toc-chapter-content > .toc-item { padding-left: 35px; }
 .toc-section-content > .toc-item { padding-left: 46px; }
 .toc-group-content[hidden] { display: none; }
+
+
+/* 2026-12: 사용자 지정 형광펜 색상 — 저장된 색상 키(yellow/pink/blue/green)는 유지 */
+.reader-toolbar .swatch {
+  background: #FFEF8F;
+  border-color: #e6d77f;
+}
+.reader-toolbar .swatch.pink {
+  background: #FCC5C5;
+  border-color: #e9b0b0;
+}
+.reader-toolbar .swatch.blue {
+  background: #C1D8E6;
+  border-color: #a9c6d8;
+}
+.reader-toolbar .swatch.green {
+  background: #D1E7C0;
+  border-color: #bad7a7;
+}
+.article-text mark.hl-yellow {
+  background: #FFEF8F;
+}
+.article-text mark.hl-pink {
+  background: #FCC5C5;
+}
+.article-text mark.hl-blue {
+  background: #C1D8E6;
+}
+.article-text mark.hl-green {
+  background: #D1E7C0;
+}
