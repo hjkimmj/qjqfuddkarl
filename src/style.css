@@ -331,3 +331,31 @@
 .article-text mark.hl-green {
   background: #D1E7C0;
 }
+
+
+
+/* 형광펜 배경 투명도 70%: 기존 색상 키와 저장 데이터는 변경하지 않음 */
+.reader-toolbar .swatch {
+  background-color: rgba(255, 239, 143, 0.7);
+}
+.reader-toolbar .swatch.pink {
+  background-color: rgba(252, 197, 197, 0.7);
+}
+.reader-toolbar .swatch.blue {
+  background-color: rgba(193, 216, 230, 0.7);
+}
+.reader-toolbar .swatch.green {
+  background-color: rgba(209, 231, 192, 0.7);
+}
+.article-text mark.hl-yellow {
+  background-color: rgba(255, 239, 143, 0.7);
+}
+.article-text mark.hl-pink {
+  background-color: rgba(252, 197, 197, 0.7);
+}
+.article-text mark.hl-blue {
+  background-color: rgba(193, 216, 230, 0.7);
+}
+.article-text mark.hl-green {
+  background-color: rgba(209, 231, 192, 0.7);
+}
