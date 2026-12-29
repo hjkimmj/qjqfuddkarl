@@ -148,7 +148,9 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
         storeLocalHighlight(lawKey, { ...bodySelection, color: button.dataset.color });
       }
       refreshHighlights();
-      try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      if (selected.target !== 'title') {
+        try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      }
       window.getSelection()?.removeAllRanges();
     }, toolbarSignal);
   });
@@ -177,7 +179,9 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
         removeLocalHighlightsInRange(lawKey, selected.article_id, selected.start, selected.end, sourceText);
       }
       refreshHighlights();
-      try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      if (selected.target !== 'title') {
+        try { await onHighlightChange(selected.article_id); } catch (error) { console.error(error); }
+      }
       window.getSelection()?.removeAllRanges();
     }, toolbarSignal);
   }
