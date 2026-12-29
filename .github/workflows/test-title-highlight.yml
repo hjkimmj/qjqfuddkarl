@@ -1,0 +1,30 @@
+name: Test title highlight branch
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/LawReader.js'
+      - 'src/services/titleHighlight.js'
+      - 'src/style.css'
+      - 'package.json'
+      - '.github/workflows/test-title-highlight.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Build
+        run: npm run build
+        env:
+          VITE_LAW_API_PROXY: ${{ secrets.VITE_LAW_API_PROXY || vars.VITE_LAW_API_PROXY || 'https://qjqfuddkarl.heejukim16.workers.dev' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
