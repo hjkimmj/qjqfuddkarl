@@ -359,3 +359,18 @@
 .article-text mark.hl-green {
   background-color: rgba(209, 231, 192, 0.7);
 }
+
+/* 저장된 메모 표시: '내 메모' 바로 옆의 작은 빨간 점 */
+.article-note summary .note-saved-indicator {
+  display: none;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: #d94b4b;
+  vertical-align: middle;
+}
+.article-note summary .note-saved-indicator.is-visible {
+  display: inline-block;
+}
