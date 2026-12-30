@@ -45,7 +45,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
           </div>
           <p class="article-text">${escapeHtml(a.text)}</p>
           <details class="article-note">
-            <summary>내 메모 <span>${note.trim() ? '· 저장된 메모 있음' : ''}</span></summary>
+            <summary>내 메모 <span class="note-saved-indicator${note.trim() ? ' is-visible' : ''}" aria-label="저장된 메모 있음" title="저장된 메모 있음"></span></summary>
             <textarea class="article-note-input" data-note-input spellcheck="false" placeholder="이 조문에 대한 개인 메모를 작성하세요.">${escapeHtml(note)}</textarea>
             <div class="article-note-actions">
               <span class="article-note-status"></span>
@@ -85,7 +85,7 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
         await onSaveNote(button.dataset.saveNote, textarea.value);
         status.textContent = '저장되었습니다.';
         const summary = block.querySelector('.article-note summary span');
-        if (summary) summary.textContent = textarea.value.trim() ? '· 저장된 메모 있음' : '';
+        if (summary) summary.classList.toggle('is-visible', !!textarea.value.trim());
       } catch (error) {
         status.textContent = error.message || '저장하지 못했습니다.';
       } finally {
