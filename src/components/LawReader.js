@@ -56,6 +56,20 @@ export function renderLaw(articles, onPlay, lawKey = 'default', notes = {}, onSa
     });
   root.innerHTML = articleMarkup.join('');
 
+  // 메모 입력창은 내용 길이에 맞춰 확장합니다. 저장 데이터에는 접근하거나 변경하지 않습니다.
+  root.querySelectorAll('.article-note').forEach(details => {
+    const textarea = details.querySelector('[data-note-input]');
+    if (!textarea) return;
+    const fitNoteHeight = () => {
+      if (!details.open) return;
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    };
+    textarea.addEventListener('input', fitNoteHeight);
+    details.addEventListener('toggle', fitNoteHeight);
+    if (details.open) fitNoteHeight();
+  });
+
   root.querySelectorAll('[data-read]').forEach(button => {
     button.addEventListener('click', () => onPlay(button.dataset.read));
   });
