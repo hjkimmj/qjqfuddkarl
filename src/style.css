@@ -78,7 +78,7 @@
 .article-note summary:before{content:'＋';font-size:13px;color:var(--accent)}
 .article-note[open] summary:before{content:'−'}
 .article-note summary span{font-size:10px;font-weight:400;color:#9a8b70}
-.article-note-input{display:block;width:100%;min-height:105px;resize:vertical;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:12px;line-height:1.7;color:var(--ink)}
+.article-note-input{display:block;width:100%;min-height:105px;height:auto;overflow-y:hidden;resize:none;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:12px;line-height:1.7;color:var(--ink)}
 .article-note-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
 .article-note-status{font-size:10px;color:#8c7957}
 .article-note-actions button:disabled{opacity:.5;cursor:wait}
