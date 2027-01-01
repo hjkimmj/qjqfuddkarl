@@ -387,10 +387,9 @@
 
 
 /* 좁은 화면의 우측 가장자리 목차 토글 */
-.toc-edge-toggle { display:none; position:fixed; z-index:75; top:104px; right:8px;
-  width:34px; height:42px; border:1px solid #dedbd3; border-right:0;
-  border-radius:9px 0 0 9px; background:#fff; color:#55534d;
-  box-shadow:-3px 2px 12px rgba(30,30,25,.12); font-size:25px; line-height:1; font-weight:400; }
+.toc-edge-toggle { display:none; flex:0 0 34px; align-self:stretch; margin:0 0 0 auto;
+  border:0; border-left:1px solid #eeeae2; background:transparent; color:#55534d;
+  font-size:25px; line-height:1; font-weight:400; padding:0 8px; }
 @media (max-width:1050px) {
   .toc-edge-toggle { display:block; }
   .workspace > .toc-panel { display:none; }
