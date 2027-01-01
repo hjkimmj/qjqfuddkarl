@@ -378,9 +378,28 @@
 
 /* 아주 연한 회색 형광펜 — 기존 색상 키와 데이터는 유지 */
 .reader-toolbar .swatch.gray {
-  background-color: rgba(224, 224, 224, 0.7);
+  background-color: rgba(216, 216, 216, 0.7);
   border-color: #d5d5d5;
 }
 .article-text mark.hl-gray {
-  background-color: rgba(224, 224, 224, 0.7);
+  background-color: rgba(216, 216, 216, 0.7);
+}
+
+
+/* 좁은 화면에서 목차를 여는 버튼과 우측 목차 패널 */
+.toc-open-button { display: none; }
+@media (max-width: 1050px) {
+  .toc-open-button { display: inline-flex; align-items: center; gap: 6px; }
+  .workspace > .toc-panel { display: none; }
+  .workspace > .toc-panel.mobile-open {
+    display: flex; position: fixed; z-index: 60; top: 0; right: 0; bottom: 0;
+    width: min(340px, 88vw); height: 100dvh; min-height: 0;
+    padding: 24px 20px; border-left: 1px solid var(--line);
+    background: #fff; box-shadow: -18px 0 45px rgba(30, 30, 25, .16);
+    overflow: hidden;
+  }
+  .workspace > .toc-panel.mobile-open .toc-header h2 { display: block; }
+  .workspace > .toc-panel.mobile-open .toc-search { display: flex; }
+  .workspace > .toc-panel.mobile-open .toc-list { display: block; }
+  .workspace > .toc-panel.mobile-open .toc-bottom { display: flex; }
 }
