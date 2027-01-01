@@ -322,7 +322,7 @@ function initSettings() {
     tocPanel?.classList.toggle('mobile-open', isOpen);
     tocOpenButton?.setAttribute('aria-expanded', String(isOpen));
     if (tocOpenButton) {
-      tocOpenButton.textContent = isOpen ? '>' : '<';
+      tocOpenButton.textContent = isOpen ? '| >' : '| <';
       tocOpenButton.setAttribute('aria-label', isOpen ? '목차 닫기' : '목차 열기');
     }
   };
