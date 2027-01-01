@@ -318,16 +318,19 @@ function initSettings() {
   }
   const tocPanel = $('.toc-panel');
   const tocOpenButton = $('#toc-open-btn');
-  const closeToc = () => {
-    tocPanel?.classList.remove('mobile-open');
-    tocOpenButton?.setAttribute('aria-expanded', 'false');
+  const setTocOpen = isOpen => {
+    tocPanel?.classList.toggle('mobile-open', isOpen);
+    tocOpenButton?.setAttribute('aria-expanded', String(isOpen));
+    if (tocOpenButton) {
+      tocOpenButton.textContent = isOpen ? '>' : '<';
+      tocOpenButton.setAttribute('aria-label', isOpen ? '목차 닫기' : '목차 열기');
+    }
   };
   tocOpenButton?.addEventListener('click', () => {
-    const isOpen = tocPanel?.classList.toggle('mobile-open');
-    tocOpenButton.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    setTocOpen(!tocPanel?.classList.contains('mobile-open'));
   });
   $('#toc-collapse')?.addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 1050px)').matches) closeToc();
+    if (window.matchMedia('(max-width: 1050px)').matches) setTocOpen(false);
     else tocPanel?.classList.toggle('collapsed');
   });
   $('#toc-filter')?.addEventListener('input', () => renderToc(articles, jumpToArticle));
