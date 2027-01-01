@@ -198,7 +198,7 @@ export function paintText(container, highlights, lawKey) {
 
       html += escapeHtml(source.slice(cursor, h.start));
 
-      const color = ['yellow', 'green', 'pink', 'blue'].includes(h.color)
+      const color = ['yellow', 'green', 'pink', 'blue', 'gray'].includes(h.color)
         ? h.color
         : 'yellow';
 
