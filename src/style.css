@@ -374,3 +374,13 @@
 .article-note summary .note-saved-indicator.is-visible {
   display: inline-block;
 }
+
+
+/* 아주 연한 회색 형광펜 — 기존 색상 키와 데이터는 유지 */
+.reader-toolbar .swatch.gray {
+  background-color: rgba(232, 232, 232, 0.7);
+  border-color: #d5d5d5;
+}
+.article-text mark.hl-gray {
+  background-color: rgba(232, 232, 232, 0.7);
+}
