@@ -6,15 +6,15 @@ export function renderToc(articles, onSelect) {
   if (!list || !filterInput) return;
 
   const rawStructure = readRawStructureMap();
-  const filter = filterInput.value.trim();
+  const filter = filterInput.value.trim().toLocaleLowerCase();
   const filtered = articles.filter(article =>
-    [article.chapterTitle, article.chapter, article.sectionTitle, article.subsectionTitle, articleLabel(article), article.text]
-      .filter(Boolean).join(' ').includes(filter)
+    [article.partTitle, article.chapterTitle, article.chapter, article.sectionTitle, article.subsectionTitle, articleLabel(article), article.title, article.articleTitle, article.text]
+      .filter(Boolean).join(' ').toLocaleLowerCase().includes(filter)
   );
 
   const tree = buildTocTree(filtered, rawStructure);
   let groupIndex = 0;
-  list.innerHTML = renderNodes(tree.children, () => groupIndex++) ||
+  list.innerHTML = renderNodes(tree.children, () => groupIndex++, Boolean(filter)) ||
     '<p class="muted small">검색 결과가 없습니다.</p>';
 
   list.querySelectorAll('[data-article]').forEach(button => {
@@ -147,7 +147,7 @@ function addGroup(parent, type, title) {
   return group;
 }
 
-function renderNodes(nodes, nextId) {
+function renderNodes(nodes, nextId, expandGroups = false) {
   return nodes.map(node => {
     if (node.type === 'article') return renderArticles([node.article]);
     const id = 'toc-' + node.type + '-' + nextId();
@@ -155,12 +155,12 @@ function renderNodes(nodes, nextId) {
     const toggleClass = 'toc-group-toggle toc-' + node.type + '-toggle';
     const articles = collectArticles(node);
     return '<section class="' + className + '">' +
-      '<button type="button" class="' + toggleClass + '" data-toc-toggle="' + id + '" aria-expanded="false">' +
+      '<button type="button" class="' + toggleClass + '" data-toc-toggle="' + id + '" aria-expanded="' + String(expandGroups) + '">' +
       '<span class="toc-toggle-icon" aria-hidden="true">▾</span>' +
       '<span class="toc-group-title">' + escapeText(node.title) + '</span>' +
       '<span class="toc-group-count">' + escapeText(articleRange(articles)) + '</span></button>' +
-      '<div class="toc-group-content toc-' + node.type + '-content" id="' + id + '" hidden>' +
-      renderNodes(node.children, nextId) + '</div></section>';
+      '<div class="toc-group-content toc-' + node.type + '-content" id="' + id + '"' + (expandGroups ? '' : ' hidden') + '>' +
+      renderNodes(node.children, nextId, expandGroups) + '</div></section>';
   }).join('');
 }
 
