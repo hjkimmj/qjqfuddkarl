@@ -389,6 +389,7 @@
 /* 좁은 화면에서 목차를 여는 버튼과 우측 목차 패널 */
 .toc-open-button { display: none; }
 @media (max-width: 1050px) {
+  .heading-tools { flex-wrap: wrap; }
   .toc-open-button { display: inline-flex; align-items: center; gap: 6px; }
   .workspace > .toc-panel { display: none; }
   .workspace > .toc-panel.mobile-open {
