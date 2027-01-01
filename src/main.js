@@ -329,6 +329,11 @@ function initSettings() {
   tocOpenButton?.addEventListener('click', () => {
     setTocOpen(!tocPanel?.classList.contains('mobile-open'));
   });
+  document.addEventListener('pointerdown', event => {
+    if (!tocPanel?.classList.contains('mobile-open')) return;
+    if (tocPanel.contains(event.target) || tocOpenButton?.contains(event.target)) return;
+    setTocOpen(false);
+  });
   $('#toc-collapse')?.addEventListener('click', () => {
     if (window.matchMedia('(max-width: 1050px)').matches) setTocOpen(false);
     else tocPanel?.classList.toggle('collapsed');
