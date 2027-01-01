@@ -316,7 +316,20 @@ function initSettings() {
     autoRefresh.checked = localStorage.getItem('law-study-auto-refresh') !== 'false';
     autoRefresh.addEventListener('change', event => localStorage.setItem('law-study-auto-refresh', event.target.checked));
   }
-  $('#toc-collapse')?.addEventListener('click', () => $('.toc-panel')?.classList.toggle('collapsed'));
+  const tocPanel = $('.toc-panel');
+  const tocOpenButton = $('#toc-open-btn');
+  const closeToc = () => {
+    tocPanel?.classList.remove('mobile-open');
+    tocOpenButton?.setAttribute('aria-expanded', 'false');
+  };
+  tocOpenButton?.addEventListener('click', () => {
+    const isOpen = tocPanel?.classList.toggle('mobile-open');
+    tocOpenButton.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  });
+  $('#toc-collapse')?.addEventListener('click', () => {
+    if (window.matchMedia('(max-width: 1050px)').matches) closeToc();
+    else tocPanel?.classList.toggle('collapsed');
+  });
   $('#toc-filter')?.addEventListener('input', () => renderToc(articles, jumpToArticle));
   $('#refresh-law')?.addEventListener('click', () => loadLaw(activeLaw, true));
 }
